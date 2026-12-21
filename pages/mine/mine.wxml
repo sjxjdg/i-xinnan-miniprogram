@@ -1,0 +1,70 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+
+    <block wx:else>
+        <!-- 用户卡片 -->
+        <view class="card user-card">
+            <image wx:if="{{avatarUrl}}" class="user-avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+            <view wx:else class="user-avatar">{{avatarText}}</view>
+            <view class="user-info">
+                <text class="user-name">{{displayName}}</text>
+                <text class="user-points">社区积分：{{points}}</text>
+            </view>
+        </view>
+
+        <!-- 身份切换（展示层：只改变首页板块展示，不改变真实权限） -->
+        <view class="card identity-card">
+            <view class="identity-head">
+                <text class="section-title">身份切换</text>
+                <text class="identity-mode {{identity.manualKey === 'auto' ? 'mode-auto' : 'mode-manual'}}">{{identity.manualKey === 'auto' ? '自动识别' : '手动切换'}}</text>
+            </view>
+            <view class="identity-current">
+                <text class="identity-label">首页展示</text>
+                <text class="identity-value">{{identity.label}}</text>
+            </view>
+            <view class="identity-current">
+                <text class="identity-label">账号真实身份</text>
+                <text class="identity-real">{{identity.autoLabel}}</text>
+            </view>
+            <view class="identity-options">
+                <view
+                    wx:for="{{roleOptions}}"
+                    wx:key="key"
+                    class="identity-option {{identity.manualKey !== 'auto' && identity.key === item.key ? 'identity-option-active' : ''}} {{identity.manualKey === 'auto' && identity.autoKey === item.key ? 'identity-option-active' : ''}}"
+                    data-key="{{item.key}}"
+                    bindtap="handleSwitchRole"
+                >{{item.label}}</view>
+            </view>
+            <view class="identity-actions">
+                <text class="identity-tip">切换只改变首页展示的板块；实际数据权限仍以你的账号认证为准。</text>
+                <text wx:if="{{identity.manualKey !== 'auto'}}" class="identity-reset" bindtap="handleResetRole">恢复自动识别 ›</text>
+            </view>
+        </view>
+
+        <!-- 功能入口 -->
+        <view class="card" wx:for="{{menuGroups}}" wx:key="key" wx:for-index="groupIndex">
+            <view
+                wx:for="{{item.items}}"
+                wx:for-item="menu"
+                wx:key="key"
+                class="menu-item"
+                data-group="{{groupIndex}}"
+                data-index="{{index}}"
+                bindtap="handleMenuTap"
+            >
+                <text class="menu-text">{{menu.text}}</text>
+                <text class="menu-arrow">›</text>
+            </view>
+        </view>
+
+        <button class="btn-danger" bindtap="handleSignOut">退出登录</button>
+    </block>
+</view>

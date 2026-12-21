@@ -1,0 +1,36 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <view class="card filter-card">
+            <text class="section-title">消息中心</text>
+            <text class="sub-title">公示、审核、兑换等重要通知统一汇总</text>
+            <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+                <view class="picker-value">{{categories[categoryIndex]}} ▾</view>
+            </picker>
+        </view>
+
+        <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+        <view wx:elif="{{loading}}" class="loading-text">加载中…</view>
+        <view wx:elif="{{messages.length === 0}}" class="card empty">暂无{{categories[categoryIndex] === '全部' ? '' : categories[categoryIndex]}}消息</view>
+
+        <view wx:for="{{messages}}" wx:key="id" class="card msg-card {{item.link ? 'msg-tappable' : ''}}" data-link="{{item.link}}" bindtap="openMessage">
+            <view class="msg-head">
+                <view class="msg-tags">
+                    <text class="badge {{item.categoryClass}}">{{item.category}}</text>
+                    <text class="msg-scope">{{item.scope}}</text>
+                </view>
+                <text class="msg-date">{{item.date}}</text>
+            </view>
+            <text class="msg-title">{{item.title}}</text>
+            <text wx:if="{{item.content}}" class="msg-content">{{item.content}}</text>
+            <text wx:if="{{item.link}}" class="msg-link">查看详情 ›</text>
+        </view>
+    </block>
+</view>

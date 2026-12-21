@@ -1,0 +1,67 @@
+{
+  "compileType": "miniprogram",
+  "appid": "wxPLACEHOLDER_REPLACE_ME",
+  "projectname": "xinnan-community",
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": false
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "backend"
+      },
+      {
+        "type": "folder",
+        "value": "web-admin"
+      },
+      {
+        "type": "folder",
+        "value": ".workbuddy"
+      },
+      {
+        "type": "suffix",
+        "value": ".md"
+      },
+      {
+        "type": "suffix",
+        "value": ".sql"
+      },
+      {
+        "type": "suffix",
+        "value": ".sh"
+      },
+      {
+        "type": "suffix",
+        "value": ".service"
+      },
+      {
+        "type": "suffix",
+        "value": ".html"
+      },
+      {
+        "type": "suffix",
+        "value": ".example"
+      },
+      {
+        "type": "suffix",
+        "value": ".genie"
+      },
+      {
+        "type": "file",
+        "value": "preview-qrcode.jpg"
+      },
+      {
+        "type": "file",
+        "value": "preview-qrcode.png"
+      },
+      {
+        "type": "file",
+        "value": "真机预览二维码.png"
+      }
+    ]
+  }
+}

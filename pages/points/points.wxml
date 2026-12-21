@@ -1,0 +1,156 @@
+<view class="page">
+    <!-- 积分服务：首页所有积分入口统一收进这里，点进去再展开 -->
+    <view class="card">
+        <text class="section-title">积分服务</text>
+        <view class="service-grid">
+            <view
+                class="service-cell"
+                wx:for="{{pointServices}}"
+                wx:key="key"
+                data-index="{{index}}"
+                bindtap="goPointService"
+            >
+                <view class="service-item">
+                    <image class="service-icon" src="{{item.icon}}" mode="aspectFit" />
+                    <text class="service-text">{{item.text}}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">登录后可查看家庭户积分并进行转赠</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+
+    <block wx:else>
+        <!-- 积分概览 -->
+        <view class="card">
+            <view class="stat-row">
+                <view class="stat-item">
+                    <text class="stat-num">{{myPoints}}</text>
+                    <text class="stat-label">我的积分</text>
+                </view>
+                <view class="stat-item">
+                    <text class="stat-num">{{householdTotal === null ? '—' : householdTotal}}</text>
+                    <text class="stat-label">家庭户积分</text>
+                </view>
+                <view class="stat-item">
+                    <text class="stat-num">{{houseRank === null ? '—' : '第' + houseRank + '名'}}</text>
+                    <text class="stat-label">全社区排名</text>
+                </view>
+            </view>
+            <text class="tip-line" wx:if="{{household}}">家庭户：{{household.community}} · {{household.room}}（以住户认证房号归户，家庭成员积分合并统计）</text>
+            <text class="tip-line" wx:else>尚未完成住户认证，暂按个人积分统计。完成认证后自动归户。</text>
+            <view class="quick-row">
+                <view class="quick-btn" bindtap="goMall">去商城兑换</view>
+                <view class="quick-btn" bindtap="goActivity">社区活动赚积分</view>
+            </view>
+        </view>
+
+        <!-- 积分转赠 -->
+        <view class="card">
+            <text class="section-title">积分转赠</text>
+            <view class="form-item">
+                <text class="form-label">接收方式</text>
+                <picker mode="selector" range="{{transferTypes}}" value="{{typeIndex}}" bindchange="onTypeChange">
+                    <view class="picker-value picker-select">{{transferTypes[typeIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item" wx:if="{{typeIndex !== 2}}">
+                <text class="form-label">{{typeIndex === 0 ? '对方邮箱' : '对方手机号'}}</text>
+                <input class="form-input" placeholder="{{typeIndex === 0 ? '如：name@example.com' : '需对方已认证的手机号'}}" value="{{toValue}}" bindinput="handleToValue" />
+            </view>
+            <block wx:else>
+                <view class="form-item">
+                    <text class="form-label">对方小区</text>
+                    <picker mode="selector" range="{{communities}}" value="{{communityIndex}}" bindchange="onCommunityChange">
+                        <view class="picker-value">{{communities[communityIndex]}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">对方房号</text>
+                    <input class="form-input" placeholder="如：2 栋 301（需对方已认证该房号）" value="{{toValue}}" bindinput="handleToValue" />
+                </view>
+            </block>
+            <view class="form-item">
+                <text class="form-label">转赠积分</text>
+                <input class="form-input" type="number" placeholder="正整数，如：50" value="{{amount}}" bindinput="handleAmount" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">备注（可选）</text>
+                <input class="form-input" placeholder="如：帮忙收快递的谢礼" value="{{note}}" bindinput="handleNote" maxlength="30" />
+            </view>
+            <view wx:if="{{formError}}" class="error-banner">{{formError}}</view>
+            <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="handleSubmit">确认转赠</button>
+            <text class="tip-line">接收方在「积分中心」打开小程序后自动领取入账；手机号与房号方式需对方已完成住户认证。</text>
+        </view>
+
+        <!-- 积分明细 -->
+        <view class="card">
+            <text class="section-title">积分明细</text>
+            <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+            <view wx:elif="{{pointRecords.length === 0}}" class="empty">暂无积分流水（投诉、缴费、活动签到可获得积分）</view>
+            <block wx:else>
+            <view wx:for="{{pointRecords}}" wx:key="index" class="list-item">
+                <view class="list-meta">
+                    <text>{{item.reason}}</text>
+                    <text class="points-delta {{item.deltaClass}}">{{item.deltaText}}</text>
+                </view>
+                <text class="list-meta">{{item.date}}</text>
+            </view>
+            </block>
+        </view>
+
+        <!-- 我的兑换记录 -->
+        <view class="card">
+            <text class="section-title">我的兑换</text>
+            <view wx:if="{{pendingCount > 0}}" class="pending-banner" bindtap="copyPendingCodes">
+                <text class="pending-text">🎁 有 {{pendingCount}} 个凭据码待领取：{{pendingCodesText}}（点击复制）</text>
+            </view>
+            <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+            <view wx:elif="{{myRedemptions.length === 0}}" class="empty">暂无兑换记录，去商城用积分换好礼</view>
+            <block wx:else>
+            <view wx:for="{{myRedemptions}}" wx:key="index" class="list-item">
+                <view class="list-meta">
+                    <text>{{item.goods}}（{{item.cost}} 积分）</text>
+                    <view class="redeem-badges">
+                        <text wx:if="{{item.donated}}" class="badge badge-progress">捐赠</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                </view>
+                <view class="list-meta" wx:if="{{item.code && !item.donated}}">
+                    <text class="redeem-code" data-code="{{item.code}}" bindtap="copyRedeemCode">凭据码 {{item.code}}（点击复制）</text>
+                    <text>{{item.date}}</text>
+                </view>
+                <text class="list-meta" wx:else>{{item.date}}</text>
+                <text class="tip-line" wx:if="{{item.code && !item.donated && item.status === '待核销'}}">到物业服务中心出示此码领取奖品，工作人员核对后核销。</text>
+            </view>
+            </block>
+        </view>
+
+        <!-- 转赠记录 -->
+        <view class="card">
+            <text class="section-title">转赠记录</text>
+            <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+            <view wx:elif="{{records.length === 0}}" class="empty">暂无转赠记录</view>
+            <block wx:else>
+            <view wx:for="{{records}}" wx:key="index" class="list-item">
+                <view class="list-meta">
+                    <text>{{item.toLabel}}</text>
+                    <text class="points-delta">{{item.amount}} 分</text>
+                </view>
+                <view class="list-meta">
+                    <text>{{item.date}} {{item.note}}</text>
+                    <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                </view>
+            </view>
+            </block>
+        </view>
+    </block>
+</view>

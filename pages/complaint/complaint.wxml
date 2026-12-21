@@ -1,0 +1,48 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <login-panel bind:signedin="onSignedIn" />
+    </block>
+
+    <block wx:else>
+        <view wx:if="{{success}}" class="card success-card">
+            <text class="success-icon">✅</text>
+            <text class="success-title">提交成功</text>
+            <text class="list-desc">您的投诉建议已按小区「{{communities[communityIndex]}}」提交，管理人员会尽快处理。{{isStaff ? '您以工作人员身份提交，本条将在「投诉公示」公开展示。' : '本次投诉仅您本人和工作人员可见，处理进度可在「投诉公示」查看。'}}积分 +{{complaintPoints}} 已发放（可在「我的」查看）。</text>
+            <view class="success-actions">
+                <view class="btn-ghost" bindtap="goList">查看处理进度</view>
+                <view class="btn-primary" bindtap="submitAgain">再提一条</view>
+            </view>
+        </view>
+
+        <view wx:else class="card">
+            <text class="section-title">投诉建议</text>
+            <view class="form-item">
+                <text class="form-label">所属小区</text>
+                <picker mode="selector" range="{{communities}}" value="{{communityIndex}}" bindchange="onCommunityChange">
+                    <view class="picker-value">{{communities[communityIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">投诉类型 <text class="required">*</text></text>
+                <picker mode="selector" range="{{types}}" value="{{typeIndex < 0 ? 0 : typeIndex}}" bindchange="onTypeChange">
+                    <view class="picker-value {{typeIndex < 0 ? 'placeholder' : ''}}">{{typeIndex < 0 ? '请选择投诉类型' : types[typeIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">联系方式 <text class="required">*</text></text>
+                <input class="form-input" placeholder="手机号 / 微信号，便于回复" value="{{contact}}" bindinput="handleContact" maxlength="40" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">问题描述 <text class="required">*</text></text>
+                <textarea class="form-textarea" placeholder="请具体描述问题，如位置、发生时间等（至少 10 个字）" value="{{content}}" bindinput="handleContent" maxlength="500" />
+            </view>
+            <view wx:if="{{formError}}" class="error-banner">{{formError}}</view>
+            <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="handleSubmit">提交</button>
+            <text class="tip-line">居民提交的投诉仅本人和工作人员可见；工作人员提交的投诉将在「投诉公示」公开展示。</text>
+        </view>
+    </block>
+</view>

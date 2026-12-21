@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "login-panel": "../../components/login-panel/login-panel"
+  },
+  "navigationBarTitleText": "停车场"
+}

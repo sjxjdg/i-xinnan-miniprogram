@@ -1,0 +1,79 @@
+.tabs {
+    display: flex;
+    background: #ffffff;
+    border-radius: 18rpx;
+    padding: 8rpx;
+    margin-bottom: 24rpx;
+}
+
+.tab {
+    flex: 1;
+    text-align: center;
+    padding: 18rpx 0;
+    font-size: 26rpx;
+    color: #5b6472;
+    border-radius: 12rpx;
+}
+
+.tab-active {
+    background: #3b6ef5;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+    margin-bottom: 20rpx;
+}
+
+.row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.row-actions {
+    display: flex;
+    gap: 32rpx;
+}
+
+.mini-link {
+    color: #3b6ef5;
+    font-size: 26rpx;
+}
+
+.mini-danger {
+    color: #e5484d;
+}
+
+.notice-banner {
+    padding: 20rpx 24rpx;
+    margin-bottom: 20rpx;
+    background: #e5f7ef;
+    border-radius: 16rpx;
+    color: #17a673;
+    font-size: 26rpx;
+}
+
+.article-body {
+    margin-top: 14rpx;
+    padding-top: 14rpx;
+    border-top: 1rpx solid #eef0f4;
+}
+
+.form-card {
+    margin-top: 8rpx;
+}
+
+.sheet-actions {
+    display: flex;
+    gap: 20rpx;
+    margin-top: 16rpx;
+}
+
+.sheet-actions .btn-ghost,
+.sheet-actions .btn-primary {
+    flex: 1;
+}

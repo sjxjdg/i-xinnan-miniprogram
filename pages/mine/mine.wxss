@@ -1,0 +1,201 @@
+.user-card {
+    display: flex;
+    align-items: center;
+}
+
+.user-avatar {
+    width: 108rpx;
+    height: 108rpx;
+    line-height: 108rpx;
+    text-align: center;
+    font-size: 48rpx;
+    font-weight: 700;
+    color: #ffffff;
+    background: #3b6ef5;
+    border-radius: 50%;
+    margin-right: 24rpx;
+    flex-shrink: 0;
+}
+
+.user-name {
+    display: block;
+    font-size: 34rpx;
+    font-weight: 700;
+}
+
+.user-points {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 26rpx;
+    color: #8a94a6;
+}
+
+.menu-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 28rpx 0;
+    border-bottom: 1rpx solid #eef0f4;
+}
+
+.menu-item:last-child {
+    border-bottom: none;
+}
+
+.menu-text {
+    font-size: 30rpx;
+}
+
+.menu-arrow {
+    color: #a8b1c0;
+    font-size: 32rpx;
+}
+
+/* 个人资料编辑 */
+.edit-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16rpx;
+}
+
+.edit-row {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+}
+
+.avatar-choose {
+    padding: 0;
+    margin: 0;
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 50%;
+    overflow: hidden;
+    background: transparent;
+    border: 4rpx solid #e5e9f2;
+    flex-shrink: 0;
+}
+
+.avatar-choose::after {
+    border: none;
+}
+
+.edit-avatar {
+    width: 112rpx;
+    height: 112rpx;
+    border-radius: 50%;
+}
+
+.edit-avatar-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #3b6ef5, #5b8cff);
+    color: #ffffff;
+    font-size: 44rpx;
+    font-weight: 700;
+}
+
+.edit-fields {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16rpx;
+}
+
+.edit-save {
+    align-self: flex-start;
+}
+
+.user-avatar-img {
+    width: 110rpx;
+    height: 110rpx;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* 身份切换卡片（展示层） */
+.identity-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+}
+
+.identity-mode {
+    font-size: 22rpx;
+    border-radius: 999rpx;
+    padding: 6rpx 18rpx;
+}
+
+.mode-auto {
+    color: #3b6ef5;
+    background: #eef3ff;
+}
+
+.mode-manual {
+    color: #b7791f;
+    background: #fff6e5;
+}
+
+.identity-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10rpx 0;
+}
+
+.identity-label {
+    font-size: 26rpx;
+    color: #8a94a6;
+}
+
+.identity-value {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #3b6ef5;
+}
+
+.identity-real {
+    font-size: 26rpx;
+    color: #4a5568;
+}
+
+.identity-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14rpx;
+    margin-top: 20rpx;
+}
+
+.identity-option {
+    padding: 14rpx 28rpx;
+    font-size: 26rpx;
+    color: #5b6472;
+    background: #f4f6fb;
+    border-radius: 999rpx;
+}
+
+.identity-option-active {
+    color: #ffffff;
+    background: #3b6ef5;
+    font-weight: 600;
+}
+
+.identity-actions {
+    margin-top: 20rpx;
+    display: flex;
+    flex-direction: column;
+    gap: 12rpx;
+}
+
+.identity-tip {
+    font-size: 22rpx;
+    color: #a8b1c0;
+    line-height: 1.5;
+}
+
+.identity-reset {
+    font-size: 24rpx;
+    color: #3b6ef5;
+}

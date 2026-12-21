@@ -1,0 +1,47 @@
+.resident-item {
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #eef0f5;
+}
+
+.resident-item:last-child {
+    border-bottom: none;
+}
+
+.resident-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10rpx;
+}
+
+.face-box {
+    margin-top: 16rpx;
+    padding: 20rpx;
+    background: #f7f9ff;
+    border-radius: 12rpx;
+    display: flex;
+    flex-direction: column;
+    gap: 12rpx;
+}
+
+.face-label {
+    font-size: 26rpx;
+    color: #3b6ef5;
+    font-weight: 600;
+}
+
+.face-img {
+    width: 240rpx;
+    height: 240rpx;
+    border-radius: 12rpx;
+    background: #e8ecf5;
+}
+
+.face-empty {
+    font-size: 26rpx;
+    color: #8a94a6;
+}
+
+.face-btn {
+    align-self: flex-start;
+}

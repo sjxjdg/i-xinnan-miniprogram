@@ -1,0 +1,92 @@
+.sum-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 20rpx;
+}
+
+.sum-cell {
+    width: 25%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12rpx 0;
+}
+
+.sum-num {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: #3b6ef5;
+    line-height: 1.3;
+}
+
+.sum-label {
+    font-size: 22rpx;
+    color: #8a94a6;
+    margin-top: 6rpx;
+    text-align: center;
+}
+
+.ledger-item {
+    padding: 22rpx 0;
+    border-bottom: 1rpx solid #eef0f4;
+}
+
+.ledger-item:last-child {
+    border-bottom: none;
+}
+
+.leave-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.ledger-row {
+    display: flex;
+    align-items: center;
+    margin-top: 8rpx;
+}
+
+.ledger-k {
+    width: 140rpx;
+    font-size: 24rpx;
+    color: #8a94a6;
+}
+
+.ledger-v {
+    flex: 1;
+    font-size: 26rpx;
+    color: #333a45;
+}
+
+.rule-item {
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #eef0f4;
+}
+
+.rule-item:last-child {
+    border-bottom: none;
+}
+
+.rule-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.rule-edit {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    margin-top: 12rpx;
+}
+
+.rule-input {
+    flex: 1;
+    margin: 0;
+}
+
+.rule-save {
+    flex-shrink: 0;
+    margin: 0;
+}

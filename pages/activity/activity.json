@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "社区活动",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

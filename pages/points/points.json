@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "积分中心",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

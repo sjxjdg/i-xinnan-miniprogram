@@ -1,0 +1,68 @@
+.total-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28rpx 0 12rpx;
+}
+
+.total-num {
+    font-size: 72rpx;
+    font-weight: 700;
+    color: #3b6ef5;
+    line-height: 1.2;
+}
+
+.total-label {
+    font-size: 26rpx;
+    color: #8a94a6;
+    margin-top: 8rpx;
+}
+
+.bar-row {
+    padding: 18rpx 0;
+    border-bottom: 1rpx solid #eef0f4;
+}
+
+.bar-row:last-child {
+    border-bottom: none;
+}
+
+.bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 27rpx;
+    margin-bottom: 12rpx;
+}
+
+.bar-label {
+    color: #333a45;
+}
+
+.bar-value {
+    color: #8a94a6;
+    font-size: 24rpx;
+}
+
+.bar-track {
+    height: 16rpx;
+    background: #f0f3f9;
+    border-radius: 999rpx;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    min-width: 4rpx;
+    background: #3b6ef5;
+    border-radius: 999rpx;
+}
+
+/* G3 指标卡组 */
+.stats-cards {
+    display: flex;
+    gap: 16rpx;
+    margin: 16rpx 0;
+}
+.stats-cards > stat-card {
+    flex: 1;
+}

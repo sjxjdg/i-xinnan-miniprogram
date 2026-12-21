@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "login-panel": "../../components/login-panel/login-panel"
+  },
+  "navigationBarTitleText": "门禁 · 停车 · 访客"
+}

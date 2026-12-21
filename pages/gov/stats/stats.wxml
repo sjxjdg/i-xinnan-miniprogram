@@ -1,0 +1,45 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card"><text class="tip-line">仅对已通过认证的管理员开放。</text></view>
+        </block>
+        <block wx:else>
+            <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+
+            <view class="card">
+                <text class="section-title">人口数据统计</text>
+                <view class="form-item">
+                    <text class="form-label">统计维度</text>
+                    <picker mode="selector" range="{{dimensions}}" value="{{dimensionIndex}}" bindchange="onDimensionChange">
+                        <view class="picker-value">{{dimensions[dimensionIndex]}}</view>
+                    </picker>
+                </view>
+                <view class="stats-cards">
+                    <stat-card label="人口总数（本次统计样本）" value="{{total}}" unit="人" sub="单次最多最近 1000 条" tone="primary" />
+                    <stat-card label="当前统计维度" value="{{dimensions[dimensionIndex]}}" sub="共 {{rows.length}} 个分组" tone="neutral" />
+                </view>
+                <text class="tip-line">切换维度即时重算，不重复请求；图表组件与指标卡为 G3 公共基建，党建大屏等页面直接复用。</text>
+            </view>
+
+            <view wx:if="{{loading}}" class="card loading-text">统计中…</view>
+
+            <view wx:elif="{{rows.length === 0}}" class="card empty">
+                暂无可统计数据。人口主数据表已建（H4 结构前置），完整录入页与身份证解析工具待后续批次实施。
+            </view>
+
+            <view wx:else class="card">
+                <text class="section-title">按{{dimensions[dimensionIndex]}}分布</text>
+                <bar-chart items="{{rows}}" unit="人" color="#2a5bd7" max-items="{{12}}" />
+            </view>
+        </block>
+    </block>
+</view>

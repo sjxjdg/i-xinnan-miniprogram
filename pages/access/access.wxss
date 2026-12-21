@@ -1,0 +1,29 @@
+.info-row {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 24rpx;
+}
+
+.info-row:last-child {
+    margin-bottom: 0;
+}
+
+.info-icon {
+    font-size: 44rpx;
+    margin-right: 20rpx;
+}
+
+.info-body {
+    flex: 1;
+}
+
+.visit-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.visit-code {
+    color: #3b6ef5;
+    font-weight: 600;
+}

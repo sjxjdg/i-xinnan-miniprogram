@@ -1,0 +1,247 @@
+.tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    background: #ffffff;
+    border-radius: 24rpx;
+    margin-bottom: 24rpx;
+    padding: 8rpx;
+}
+
+.tab {
+    flex: 0 0 auto;
+    min-width: 118rpx;
+    text-align: center;
+    font-size: 28rpx;
+    color: #4b5563;
+    padding: 18rpx 10rpx;
+    border-radius: 16rpx;
+}
+
+.tab-active {
+    background: #3b6ef5;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.form-textarea {
+    width: 100%;
+    min-height: 140rpx;
+    background: #f5f7fa;
+    border-radius: 16rpx;
+    padding: 20rpx;
+    font-size: 28rpx;
+    box-sizing: border-box;
+}
+
+.ann-actions {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+}
+
+.ann-delete {
+    font-size: 24rpx;
+    color: #e5484d;
+}
+
+.act-actions {
+    margin-top: 16rpx;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+}
+
+.act-btn {
+    font-size: 24rpx;
+}
+
+.rec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.export-btn {
+    font-size: 26rpx;
+    color: #3b6ef5;
+    font-weight: 600;
+}
+
+.rank-total {
+    color: #b7791f;
+    font-weight: 700;
+}
+
+.award-result {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 26rpx;
+    color: #2f9e44;
+}
+
+/* 二维码弹层 */
+.qr-mask {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+}
+
+.qr-panel {
+    width: 600rpx;
+    background: #ffffff;
+    border-radius: 24rpx;
+    padding: 40rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.qr-canvas {
+    width: 260px;
+    height: 260px;
+    margin: 24rpx 0;
+}
+
+.qr-close {
+    margin-top: 8rpx;
+}
+
+/* 兑换凭据核销 */
+.rec-code-row {
+    margin-top: 8rpx;
+    align-items: center;
+}
+
+.rec-code {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #3b6ef5;
+    letter-spacing: 2rpx;
+}
+
+.rec-verify-btn {
+    height: 56rpx;
+    line-height: 56rpx;
+    padding: 0 24rpx;
+}
+
+/* 管理员认证门禁 */
+.gate-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16rpx;
+}
+
+.gate-status {
+    margin-top: 8rpx;
+    padding: 20rpx 24rpx;
+    background: #fff7e6;
+    border-left: 6rpx solid #f0a030;
+    border-radius: 12rpx;
+    font-size: 26rpx;
+    color: #8a6d3b;
+}
+
+/* 活动创建：日期+时间双选择 */
+.dt-row {
+    display: flex;
+    gap: 16rpx;
+}
+
+.dt-row picker {
+    flex: 1;
+}
+
+.dt-row .picker-value {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.signup-names {
+    font-size: 24rpx;
+    color: #8a94a6;
+}
+
+.rec-hint {
+    font-size: 24rpx;
+    color: #8a94a6;
+}
+
+/* 凭据核销匹配卡 */
+.match-card {
+    margin-top: 20rpx;
+    padding: 20rpx 24rpx;
+    background: #eef3ff;
+    border-radius: 12rpx;
+    display: flex;
+    flex-direction: column;
+    gap: 12rpx;
+}
+
+/* 积分规则配置 */
+.config-card .list-title {
+    font-size: 28rpx;
+}
+
+.config-row {
+    display: flex;
+    align-items: center;
+    gap: 14rpx;
+    margin-top: 16rpx;
+}
+
+.config-input {
+    flex: 1;
+}
+
+.config-unit {
+    font-size: 24rpx;
+    color: #8a94a6;
+    white-space: nowrap;
+}
+
+.config-save {
+    flex-shrink: 0;
+    height: 72rpx;
+    line-height: 72rpx;
+    font-size: 26rpx;
+}
+
+/* 内部管理端入口（内测需求 2026-12-17） */
+.gov-grid {
+    margin-top: 24rpx;
+}
+
+.gov-icon {
+    width: 92rpx;
+    height: 92rpx;
+    line-height: 92rpx;
+    margin: 0 auto 12rpx;
+    text-align: center;
+    font-size: 38rpx;
+    font-weight: 700;
+    color: #2a5bd7;
+    background: #eef3ff;
+    border: 2rpx solid #2a5bd7;
+    border-radius: 22rpx;
+    box-sizing: border-box;
+}
+
+/* G3 指标卡组（console 内部管理概览） */
+.gov-stats {
+    display: flex;
+    gap: 16rpx;
+    margin-bottom: 20rpx;
+}
+.gov-stats > stat-card {
+    flex: 1;
+}

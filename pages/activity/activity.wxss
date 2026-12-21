@@ -1,0 +1,20 @@
+.act-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.act-actions {
+    margin-top: 20rpx;
+    display: flex;
+    gap: 20rpx;
+}
+
+.act-btn {
+    font-size: 26rpx;
+}
+
+/* 报名提示 */
+.act-actions {
+    flex-wrap: wrap;
+}

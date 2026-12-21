@@ -1,0 +1,13 @@
+# 依赖
+node_modules/
+miniprogram_npm/
+# 真实密钥与本地配置
+.env
+.env.local
+*.key
+*.pem
+# 微信开发者工具本地状态
+project.private.config.json
+# 系统
+.DS_Store
+Thumbs.db

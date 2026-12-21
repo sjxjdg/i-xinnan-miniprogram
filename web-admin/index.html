@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>i新南 · 工作人员管理后台</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif; background: #f0f2f5; color: #1f2329; font-size: 14px; }
+    button { cursor: pointer; font-family: inherit; }
+    input, select, textarea { font-family: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 8px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #3b6ef5; }
+    .hidden { display: none !important; }
+
+    /* ===== 登录视图 ===== */
+    #auth-view, #pending-view {
+        min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #1e3a8a 0%, #3b6ef5 100%);
+    }
+    .auth-card { background: #fff; border-radius: 16px; padding: 40px; width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    .auth-card h1 { font-size: 22px; text-align: center; margin-bottom: 6px; }
+    .auth-card .sub { text-align: center; color: #8a94a6; font-size: 13px; margin-bottom: 28px; }
+    .form-item { margin-bottom: 16px; }
+    .form-item label { display: block; font-size: 13px; color: #5b6472; margin-bottom: 6px; }
+    .form-item input, .form-item select, .form-item textarea { width: 100%; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+    .btn { display: inline-block; border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 500; }
+    .btn-primary { background: #3b6ef5; color: #fff; }
+    .btn-primary:hover { background: #2f5cd8; }
+    .btn-primary:disabled { background: #9db4f0; cursor: not-allowed; }
+    .btn-ghost { background: #fff; color: #3b6ef5; border: 1px solid #3b6ef5; }
+    .btn-danger { background: #e63f39; color: #fff; }
+    .btn-warn { background: #f0a030; color: #fff; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+    .error-text { color: #e63f39; font-size: 13px; margin: 8px 0; min-height: 16px; }
+    .ok-text { color: #16a34a; font-size: 13px; margin: 8px 0; }
+
+    /* ===== 主框架 ===== */
+    #app-view { display: flex; min-height: 100vh; }
+    .sidebar { width: 200px; background: #16223b; color: #cfd8ea; flex-shrink: 0; display: flex; flex-direction: column; }
+    .brand { padding: 20px 18px; font-size: 17px; font-weight: 700; color: #fff; border-bottom: 1px solid #24345a; }
+    .brand small { display: block; font-size: 11px; font-weight: 400; color: #7f8db0; margin-top: 4px; }
+    .nav-item { padding: 13px 18px; cursor: pointer; font-size: 14px; border-left: 3px solid transparent; }
+    .nav-item:hover { background: #1d2c4d; color: #fff; }
+    .nav-item.active { background: #1d2c4d; color: #fff; border-left-color: #3b6ef5; font-weight: 600; }
+    .nav-group-label { padding: 14px 18px 6px; font-size: 11px; letter-spacing: 1px; color: #6b7a99; }
+    .perm-matrix th, .perm-matrix td { text-align: center; }
+    .perm-matrix th:first-child, .perm-matrix td:first-child { text-align: left; }
+    .perm-yes { color: #16a34a; font-weight: 600; }
+    .perm-no { color: #c3cad8; }
+    .stat-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+    .stat-card { flex: 1; min-width: 150px; background: #fff; border-radius: 12px; padding: 16px 18px; border-left: 4px solid #3b6ef5; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .stat-card .stat-label { font-size: 12px; color: #8a94a6; }
+    .stat-card .stat-value { font-size: 24px; font-weight: 700; color: #1f2329; margin: 6px 0 2px; }
+    .stat-card .stat-sub { font-size: 12px; color: #8a94a6; }
+    .sidebar-foot { margin-top: auto; padding: 14px 18px; font-size: 12px; color: #7f8db0; border-top: 1px solid #24345a; }
+    .sidebar-foot .btn { margin-top: 8px; width: 100%; background: transparent; color: #cfd8ea; border: 1px solid #3a4a75; }
+    .main { flex: 1; padding: 24px 28px; max-width: 1200px; }
+    .page-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .page-desc { color: #8a94a6; font-size: 13px; margin-bottom: 20px; }
+
+    .card { background: #fff; border-radius: 12px; padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .card h2 { font-size: 16px; margin-bottom: 14px; }
+    .card h2 .right { float: right; font-size: 13px; font-weight: 400; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 12px; color: #8a94a6; font-weight: 500; padding: 8px 10px; border-bottom: 1px solid #eef0f4; white-space: nowrap; }
+    td { padding: 10px; border-bottom: 1px solid #f4f6fa; vertical-align: top; font-size: 13px; }
+    tr:hover td { background: #fafbfd; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+    .b-pending { background: #fff4e0; color: #b7791f; }
+    .b-progress { background: #e8f0ff; color: #3b6ef5; }
+    .b-done { background: #e5f7ec; color: #16a34a; }
+    .b-reject { background: #fdeaea; color: #e63f39; }
+    .muted { color: #8a94a6; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .loading { color: #8a94a6; padding: 20px 0; text-align: center; }
+    .empty { color: #8a94a6; text-align: center; padding: 24px 0; }
+
+    /* 二维码弹层 */
+    .mask { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
+    .qr-panel { background: #fff; border-radius: 14px; padding: 28px; text-align: center; }
+    .qr-panel h3 { margin-bottom: 12px; }
+    #qr-box { display: inline-block; padding: 14px; background: #fff; border: 1px solid #eef0f4; border-radius: 8px; }
+    .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1f2329; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 14px; z-index: 99; }
+    .io-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .io-note { background: #fff8e8; color: #8a6414; border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.7; margin-bottom: 14px; }
+    .io-stat { color: #8a94a6; font-size: 13px; margin-top: 10px; }
+
+    /* ===== H9 手机网页端适配（≤768px） ===== */
+    @media (max-width: 768px) {
+        #app-view { flex-direction: column; }
+        .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
+        .brand { padding: 12px 14px; border-bottom: none; font-size: 15px; }
+        .brand small { display: none; }
+        .nav-item { padding: 10px 12px; font-size: 13px; border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+        .nav-item.active { border-left-color: transparent; border-bottom-color: #3b6ef5; }
+        .nav-group-label { display: none; }
+        #nav-root { display: flex; flex-wrap: wrap; }
+        .stat-row { flex-direction: column; }
+        .sidebar-foot { margin-top: 0; margin-left: auto; padding: 8px 12px; border-top: none; }
+        .sidebar-foot .btn { width: auto; margin-top: 0; padding: 6px 10px; font-size: 12px; }
+        .main { padding: 16px 14px; max-width: 100%; }
+        .card { padding: 16px 14px; }
+        .row { flex-direction: column; gap: 0; }
+        .row > * { width: 100%; }
+        table { display: block; overflow-x: auto; white-space: nowrap; }
+        .auth-card { width: calc(100% - 32px); padding: 28px 22px; }
+        .btn { padding: 11px 16px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="auth-view">
+    <div class="auth-card">
+        <h1>i新南 · 管理后台</h1>
+        <div class="sub">工作人员专用 · 请使用已绑定邮箱的账号登录</div>
+        <div class="form-item">
+            <label>邮箱</label>
+            <input type="email" id="login-email" placeholder="name@example.com">
+        </div>
+        <div class="form-item row">
+            <input type="text" id="login-code" maxlength="6" placeholder="验证码">
+            <button class="btn btn-ghost" id="btn-send" style="flex-shrink:0;">获取验证码</button>
+        </div>
+        <div class="error-text" id="login-error"></div>
+        <button class="btn btn-primary" id="btn-login" style="width:100%;">登 录</button>
+    </div>
+</div>
+
+<!-- 未认证 -->
+<div id="pending-view" class="hidden">
+    <div class="auth-card">
+        <h1>管理员认证</h1>
+        <div class="sub" id="pending-tip">当前账号尚未通过管理员认证。</div>
+        <div class="form-item">
+            <label>姓名</label>
+            <input type="text" id="apply-name" maxlength="20" placeholder="请输入真实姓名，便于管理员核对">
+        </div>
+        <div class="error-text" id="apply-error"></div>
+        <button class="btn btn-primary" id="btn-apply" style="width:100%;">提交认证申请</button>
+    </div>
+</div>
+
+<!-- 主应用 -->
+<div id="app-view" class="hidden">
+    <div class="sidebar">
+        <div class="brand">i新南 管理后台<small>工作人员电脑端</small></div>
+        <div id="nav-root"></div>
+        <div class="sidebar-foot">
+            <div id="whoami">—</div>
+            <button class="btn" id="btn-logout">退出登录</button>
+        </div>
+    </div>
+    <div class="main">
+
+        <div id="tab-announcements">
+            <div class="page-title">公告管理</div>
+            <div class="page-desc">发布后展示在居民端首页滚动公告栏</div>
+            <div class="card">
+                <h2>发布公告</h2>
+                <div class="form-item"><label>标题</label><input id="ann-title" maxlength="40" placeholder="如：本周六消防演练通知"></div>
+                <div class="form-item"><label>内容（可选）</label><textarea id="ann-content" rows="2" maxlength="200" placeholder="公告详细内容"></textarea></div>
+                <button class="btn btn-primary" id="btn-ann">发布到首页滚动公告栏</button>
+                <div class="error-text" id="ann-error"></div>
+            </div>
+            <div class="card"><h2>已发布公告</h2><div id="ann-list"></div></div>
+        </div>
+
+        <div id="tab-activities" class="hidden">
+            <div class="page-title">活动管理</div>
+            <div class="page-desc">创建活动生成签到/签退码，居民扫码或输码签到</div>
+            <div class="card">
+                <h2>创建活动</h2>
+                <div class="row">
+                    <div class="form-item"><label>活动名称</label><input id="act-title" maxlength="30" placeholder="如：周六社区清洁日"></div>
+                    <div class="form-item"><label>奖励积分</label><input id="act-points" type="number" value="10"></div>
+                </div>
+                <div class="row">
+                    <div class="form-item"><label>活动日期（可选）</label><input id="act-date" type="date"></div>
+                    <div class="form-item"><label>活动时间（可选）</label><input id="act-time" type="time"></div>
+                </div>
+                <div class="row">
+                    <div class="form-item"><label>报名人数上限（0=不限）</label><input id="act-max" type="number" placeholder="如：30"></div>
+                    <div class="form-item"><label>报名截止日期</label><input id="dl-date" type="date"></div>
+                    <div class="form-item"><label>报名截止时间</label><input id="dl-time" type="time"></div>
+                </div>
+                <button class="btn btn-primary" id="btn-act">创建活动（自动生成签到/签退码）</button>
+                <div class="error-text" id="act-error"></div>
+            </div>
+            <div class="card"><h2>活动列表</h2><div id="act-list"></div></div>
+        </div>
+
+        <div id="tab-complaints" class="hidden">
+            <div class="page-title">投诉处理</div>
+            <div class="page-desc">点击状态标记处理进度；回复内容居民可在「投诉公示」看到（居民只看得到公示投诉和自己的投诉）</div>
+            <div class="card"><div id="complaint-list"></div></div>
+        </div>
+
+        <div id="tab-leaves" class="hidden">
+            <div class="page-title">休假 / 调休管理</div>
+            <div class="page-desc">调休额度 = 已批准加班天数 − 已批准调休天数（按提交人账号统计）</div>
+            <div class="card"><h2>调休额度汇总</h2><div id="quota-list"></div></div>
+            <div class="card"><h2>加班登记审批</h2><div id="ot-list"></div></div>
+            <div class="card"><h2>休假审批</h2><div id="leave-list"></div></div>
+        </div>
+
+        <div id="tab-records" class="hidden">
+            <div class="page-title">积分记录</div>
+            <div class="page-desc">手动加分 · 兑换核销 · 兑换记录 · 家庭户积分排名</div>
+            <div class="card">
+                <h2>手动加分</h2>
+                <div class="row">
+                    <div class="form-item"><label>接收方式</label>
+                        <select id="award-type"><option value="email">邮箱</option><option value="phone">手机号</option><option value="room">房号</option></select>
+                    </div>
+                    <div class="form-item" id="award-community-wrap"><label>小区</label>
+                        <select id="award-community"></select>
+                    </div>
+                    <div class="form-item" style="flex:2;"><label id="award-value-label">居民邮箱</label><input id="award-value" placeholder="name@example.com"></div>
+                    <div class="form-item"><label>积分数量</label><input id="award-amount" type="number" placeholder="10"></div>
+                </div>
+                <div class="form-item"><label>事由</label><input id="award-note" maxlength="30" placeholder="如：参加清洁日活动"></div>
+                <button class="btn btn-primary" id="btn-award">确认加分</button>
+                <div class="error-text" id="award-error"></div>
+                <div class="ok-text" id="award-result"></div>
+            </div>
+            <div class="card">
+                <h2>兑换核销</h2>
+                <div class="row" style="max-width:460px;">
+                    <input id="redeem-code" maxlength="8" placeholder="输入 8 位兑换码（数字+字母）" style="flex:1;">
+                    <button class="btn btn-primary" id="btn-redeem-lookup" style="flex-shrink:0;">查找记录</button>
+                </div>
+                <div id="redeem-match" style="margin-top:12px;"></div>
+            </div>
+            <div class="card"><h2>兑换记录 <span class="right muted">凭据码仅住户可见，此处不展示</span></h2><div id="redeem-list"></div></div>
+            <div class="card"><h2>家庭户积分排名（前 20）</h2><div id="rank-list"></div></div>
+        </div>
+
+        <div id="tab-admins" class="hidden">
+            <div class="page-title">管理员审批</div>
+            <div class="page-desc">工作人员在工作人员端或本页提交认证申请，你在这里批准或驳回</div>
+            <div class="card"><div id="admin-list"></div></div>
+        </div>
+
+        <div id="tab-dataio" class="hidden">
+            <div class="page-title">数据整体导入导出</div>
+            <div class="page-desc">内部管理端数据备份与批量录入；手机浏览器同样可用</div>
+            <div class="card">
+                <h2>选择数据表</h2>
+                <div class="io-note">
+                    导出为 UTF-8 CSV（带 BOM，表头为英文列名，可直接用于导入）。导入前请先导出一份模板核对列名。<br>
+                    含身份证号的人口/户籍数据属敏感个人信息，导出文件请妥善保管、勿外传；每次导入导出都会写入审计日志。
+                </div>
+                <div class="form-item"><label>数据表</label><select id="io-table"></select></div>
+                <div class="io-actions">
+                    <button class="btn btn-primary" id="btn-io-export">导出当前表</button>
+                    <label class="btn btn-ghost" style="display:inline-block;">
+                        选择 CSV 导入<input type="file" id="io-file" accept=".csv,text/csv" style="display:none;">
+                    </label>
+                    <button class="btn btn-warn" id="btn-io-import">开始导入</button>
+                </div>
+                <div class="io-stat" id="io-stat">尚未选择文件</div>
+                <div class="error-text" id="io-error"></div>
+            </div>
+            <div class="card"><h2>导入导出审计日志</h2><div id="io-log-list"></div></div>
+        </div>
+
+        <div id="tab-configs" class="hidden">
+            <div class="page-title">积分规则配置</div>
+            <div class="page-desc">A7 最小可用版：8 项文档口径，与小程序「管理后台 → 积分规则」、红黑榜门槛、兑换规则读同一份 point_config；修改后小程序端实时生效</div>
+            <div class="card"><h2>规则项</h2><div id="config-list"></div></div>
+        </div>
+
+        <div id="tab-insurance" class="hidden">
+            <div class="page-title">保险台账（H5）</div>
+            <div class="page-desc">投保编号 / 险种 / 投保人 / 起止时间 / 经办人；与小程序「保险台账」读同一份 insurance_records，按户籍台账模块权限维护</div>
+            <div class="card"><h2>投保记录</h2><div id="ins-list"></div></div>
+            <div class="card"><h2>新增投保记录</h2>
+                <div class="form-item"><label>投保编号 *</label><input id="ins-new-policy" placeholder="唯一，不可重复"></div>
+                <div class="form-item"><label>险种</label><input id="ins-new-type" placeholder="如：城乡居民医保"></div>
+                <div class="form-item"><label>投保人 *</label><input id="ins-new-name"></div>
+                <div class="form-item"><label>身份证号</label><input id="ins-new-idcard" maxlength="18"></div>
+                <div class="form-item"><label>起始时间</label><input id="ins-new-start" type="date"></div>
+                <div class="form-item"><label>终止时间</label><input id="ins-new-end" type="date"></div>
+                <div class="form-item"><label>经办人</label><input id="ins-new-operator"></div>
+                <button class="btn" onclick="addInsurance()">新增</button>
+                <div class="error-text" id="ins-error"></div>
+            </div>
+        </div>
+
+        <div id="tab-party" class="hidden">
+            <div class="page-title">党建台账（P2 / P3 / P4）</div>
+            <div class="page-desc">亮点数量、基础信息清单、党建学习专栏；后台改数后小程序「党建台账」与后续大屏读表自动同步</div>
+            <div class="card"><h2>亮点数量指标</h2><div id="party-highlights"></div></div>
+            <div class="card"><h2>基础信息清单</h2><div id="party-rosters"></div>
+                <div class="form-item"><label>类别 *</label><input id="pr-new-cat" placeholder="驻点团队 / 支委兼职委员 / 双报到统计"></div>
+                <div class="form-item"><label>名称 *</label><input id="pr-new-name"></div>
+                <div class="form-item"><label>职务/角色 / 单位 / 数量</label><input id="pr-new-role" placeholder="职务"><input id="pr-new-unit" placeholder="单位"><input id="pr-new-qty" type="number" placeholder="数量"></div>
+                <button class="btn" onclick="addRoster()">新增清单</button>
+            </div>
+            <div class="card"><h2>党建学习专栏</h2><div id="party-learning"></div>
+                <div class="form-item"><label>标题 *</label><input id="pl-new-title"></div>
+                <div class="form-item"><label>栏目 / 发布单位</label><input id="pl-new-cat" value="学习专栏"><input id="pl-new-publisher"></div>
+                <div class="form-item"><label>摘要</label><input id="pl-new-summary"></div>
+                <div class="form-item"><label>正文</label><textarea id="pl-new-content"></textarea></div>
+                <button class="btn" onclick="addLearning()">发布</button>
+                <div class="error-text" id="party-error"></div>
+            </div>
+        </div>
+
+        <div id="tab-perms" class="hidden">
+            <div class="page-title">角色与权限</div>
+            <div class="page-desc">G1 角色矩阵（与小程序端 / 后端 policies.js / 云库 staff_can 同一份数据）；修改请到小程序「系统管理 → 权限矩阵」</div>
+            <div class="stat-row" id="perm-stats"></div>
+            <div class="card"><h2>角色列表</h2><div id="role-list"></div></div>
+            <div class="card"><h2>权限矩阵（角色 × 模块）</h2><div id="perm-matrix"></div></div>
+            <div class="card"><h2>分组</h2><div id="group-list"></div></div>
+        </div>
+
+    </div>
+</div>
+
+<!-- 二维码弹层 -->
+<div class="mask hidden" id="qr-mask">
+    <div class="qr-panel">
+        <h3 id="qr-title">签到二维码</h3>
+        <div id="qr-box"></div>
+        <div class="muted" style="margin:10px 0 14px;" id="qr-tip">居民扫码签到；无法扫码时可手动输入数字码</div>
+        <button class="btn btn-ghost" id="btn-qr-close">关闭</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs@master/qrcode.min.js"></script>
+<script src="./cloud-local.js"></script>
+<script>
+/* ===== 云服务配置 =====
+ * USE_LOCAL_BACKEND = false：WorkBuddy 云服务（现状）
+ * USE_LOCAL_BACKEND = true ：自建后端（cloud-local.js 兼容层），LOCAL_BACKEND_BASE 填备案 HTTPS 域名
+ * 切自建后，此页面需与后端同域部署（或用 Nginx 反代 /api 到后端），后端 .env 的 CORS_ORIGINS 要放后台域名 */
+const USE_LOCAL_BACKEND = false;
+const LOCAL_BACKEND_BASE = 'https://api.example.com';
+const cloud = USE_LOCAL_BACKEND
+    ? window.XNCloud.createLocalCloud({ baseUrl: LOCAL_BACKEND_BASE })
+    : WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: 'https://mp-api.app.workbuddy.host',
+        oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+        publishableKey: 'wbpk_11asObXIZDPi2PuV14WDxu_FkJS0HPv467n7R7A0ntM7uKt62fojpPg',
+    });
+
+const COMMUNITIES = ['金地山湖城（金地湖山大境）', '黄江中信凯旋城（红树山）', '黄江碧桂园（碧桂园翡翠山）', '锦绣香江花园（班芙春天）', '叁悦花园（保利）', '梅塘农民公寓（梅塘花园）', '卧龙名苑（霖峰壹山境）', '悦湖花园（富基）'];
+const ROOM_SEPARATOR = '|';
+const QR_PREFIX = 'XNAN|ACT|';
+
+let currentUser = null;
+let pendingEmailOtp = null;
+let activeTab = 'announcements';
+const tabLoaded = {};
+
+/* ===== 工具 ===== */
+function $(id) { return document.getElementById(id); }
+function toast(msg) {
+    const el = document.createElement('div');
+    el.className = 'toast'; el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+}
+function errMsg(e, fallback) { return (e && e.message) ? e.message : fallback; }
+function withOriginHint(msg) {
+    if (/permission denied|row-level/i.test(msg)) {
+        return msg + '（提示：请通过发布后的后台网址访问，本地打开的页面无法获得登录权限）';
+    }
+    return msg;
+}
+function fmtDate(iso) { return (iso || '').slice(0, 10); }
+function fmtDateTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const p = n => String(n).padStart(2, '0');
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function badge(status) {
+    const map = { '待审核': 'b-pending', '待审批': 'b-pending', '待处理': 'b-pending', '待核销': 'b-pending', '待领取': 'b-pending', '处理中': 'b-progress', '进行中': 'b-progress', '已批准': 'b-done', '已通过': 'b-done', '已认证': 'b-done', '已处理': 'b-done', '已核销': 'b-done', '无需核销': 'b-done', '已结束': 'b-done', '已领取': 'b-done', '已驳回': 'b-reject', '已拒绝': 'b-reject' };
+    return '<span class="badge ' + (map[status] || 'b-pending') + '">' + status + '</span>';
+}
+function randomCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+function downloadCsv(filename, lines) {
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+/* ===== 登录（邮箱验证码 OTP） ===== */
+$('btn-send').addEventListener('click', async () => {
+    const email = $('login-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('login-error').textContent = '请输入正确的邮箱'; return; }
+    $('login-error').textContent = '';
+    $('btn-send').disabled = true; $('btn-send').textContent = '发送中…';
+    const sent = await cloud.auth.sendOtp({ email });
+    $('btn-send').disabled = false; $('btn-send').textContent = '获取验证码';
+    if (sent.error) { $('login-error').textContent = errMsg(sent.error, '验证码发送失败'); return; }
+    pendingEmailOtp = { email, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
+    toast('验证码已发送，请查收邮箱');
+});
+
+$('btn-login').addEventListener('click', async () => {
+    const email = $('login-email').value.trim();
+    const code = $('login-code').value.trim();
+    if (!pendingEmailOtp || pendingEmailOtp.email !== email) { $('login-error').textContent = '请先获取当前邮箱的验证码'; return; }
+    if (!code) { $('login-error').textContent = '请输入验证码'; return; }
+    $('login-error').textContent = '';
+    $('btn-login').disabled = true;
+    const done = await cloud.auth.verifyOtp({ email: pendingEmailOtp.email, verificationId: pendingEmailOtp.verificationId, isExistingUser: pendingEmailOtp.isExistingUser, token: code });
+    $('btn-login').disabled = false;
+    if (done.error) { $('login-error').textContent = errMsg(done.error, '验证码校验失败'); return; }
+    pendingEmailOtp = null;
+    enterApp(done.data.user);
+});
+
+$('btn-logout').addEventListener('click', async () => {
+    await cloud.auth.signOut();
+    location.reload();
+});
+
+/* ===== 管理员门禁 ===== */
+async function getMyAdminStatus(user) {
+    if (!user || user.id === undefined) return 'none';
+    const r = await cloud.database.from('admins').select('id,user_id,name,status').eq('user_id', String(user.id)).limit(1);
+    if (r.error) {
+        $('pending-tip').textContent = withOriginHint(errMsg(r.error, '状态查询失败'));
+        return 'none';
+    }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) return 'none';
+    return rows[0].status === '已通过' ? 'approved' : 'pending';
+}
+
+$('btn-apply').addEventListener('click', async () => {
+    const name = $('apply-name').value.trim();
+    if (!name) { $('apply-error').textContent = '请填写姓名'; return; }
+    $('apply-error').textContent = '';
+    $('btn-apply').disabled = true;
+    const r = await cloud.database.from('admins').insert({ user_id: String(currentUser.id), name: name, status: '待审核' }).select('id');
+    $('btn-apply').disabled = false;
+    if (r.error) {
+        $('apply-error').textContent = withOriginHint(errMsg(r.error, '申请提交失败'));
+        return;
+    }
+    $('pending-tip').textContent = '认证申请已提交，请等待现任管理员审批。';
+    $('apply-name').disabled = true; $('btn-apply').disabled = true;
+});
+
+/* ===== 应用入口 ===== */
+async function enterApp(user) {
+    currentUser = user;
+    $('auth-view').classList.add('hidden');
+    const status = await getMyAdminStatus(user);
+    if (status === 'approved') {
+        $('pending-view').classList.add('hidden');
+        $('app-view').classList.remove('hidden');
+        await loadPermCtx(user);
+        $('whoami').textContent = (user.email || user.name || '工作人员') + ' · ' + permCtx.roleLabel;
+        const visible = buildNav();
+        const first = visible.find(m => m.key === activeTab) || visible[0];
+        if (first) {
+            switchTab(first.key);
+        } else {
+            document.querySelector('.main').innerHTML = '<div class="card"><div class="empty">当前角色「' + esc(permCtx.roleLabel) + '」暂无可用后台模块，请联系系统管理员在权限矩阵中授权。</div></div>';
+        }
+    } else {
+        $('app-view').classList.add('hidden');
+        $('pending-view').classList.remove('hidden');
+        if (status === 'pending') {
+            $('pending-tip').textContent = '认证审核中，请耐心等待管理员审批。';
+            $('apply-name').disabled = true; $('btn-apply').disabled = true;
+        }
+    }
+}
+
+(async function boot() {
+    // 填充小区下拉
+    const sel = $('award-community');
+    COMMUNITIES.forEach(c => { const o = document.createElement('option'); o.textContent = c; o.value = c; sel.appendChild(o); });
+    const { data: session, error } = await cloud.auth.getSession();
+    if (!error && session && session.user) {
+        enterApp(session.user);
+    }
+})();
+
+/* ===== G1 角色权限（与小程序 utils/perm.js、后端 policies.js 同一口径） ===== */
+const ROLE_LABELS = { leader: '班子领导', clerk: '办事员', sysadmin: '系统管理员', secretary: '书记' };
+const KIND_LABELS = { read: '查看', write: '编辑', audit: '审批' };
+let permCtx = { isAdmin: false, role: '', roleLabel: '', perms: {} };
+
+function normalizeRoleKey(role, roles) {
+    const raw = String(role == null ? '' : role).trim();
+    const list = Array.isArray(roles) ? roles : [];
+    if (list.some(r => r.role_key === raw)) return raw;
+    const byLabel = list.find(r => r.label === raw);
+    if (byLabel) return byLabel.role_key;
+    for (const k of Object.keys(ROLE_LABELS)) { if (ROLE_LABELS[k] === raw) return k; }
+    return 'clerk';
+}
+
+async function loadPermCtx(user) {
+    const base = { isAdmin: true, role: 'clerk', roleLabel: ROLE_LABELS.clerk, perms: {}, roles: [], groups: [] };
+    if (!user || user.id === undefined) { permCtx = { ...base, isAdmin: false }; return permCtx; }
+    const adminRes = await cloud.database.from('admins').select('role,group_id,status').eq('user_id', String(user.id)).limit(1);
+    const adminRow = (!adminRes.error && Array.isArray(adminRes.data) && adminRes.data[0]) || null;
+    const roleRes = await cloud.database.from('staff_roles').select('role_key,label,description,sort_order').order('sort_order', { ascending: true }).limit(50);
+    const roles = (!roleRes.error && Array.isArray(roleRes.data)) ? roleRes.data : [];
+    const role = normalizeRoleKey(adminRow && adminRow.role, roles);
+    const permRes = await cloud.database.from('staff_permissions').select('role_key,module_key,can_read,can_write,can_audit').eq('role_key', role).limit(50);
+    const rows = (!permRes.error && Array.isArray(permRes.data)) ? permRes.data : [];
+    const perms = {};
+    rows.forEach(r => { perms[r.module_key] = { read: r.can_read === true, write: r.can_write === true, audit: r.can_audit === true }; });
+    permCtx = {
+        isAdmin: true, role: role,
+        roleLabel: (roles.find(r => r.role_key === role) || {}).label || ROLE_LABELS[role] || role,
+        groupId: (adminRow && adminRow.group_id) || null,
+        perms: perms, roles: roles,
+    };
+    return permCtx;
+}
+
+function hasPerm(mod, kind) {
+    if (!permCtx.isAdmin) return false;
+    const p = permCtx.perms[mod];
+    if (!p) return false;
+    if (kind === 'write') return p.write === true;
+    if (kind === 'audit') return p.audit === true;
+    return p.read === true;
+}
+
+/* ===== G4 模块化导航（按模块注册表 + 权限动态渲染） ===== */
+const NAV_GROUPS = ['社区运营', '内部管理', '系统'];
+const MODULES = [
+    { key: 'announcements', label: '公告管理', icon: '📢', group: '社区运营', mod: 'community', load: loadAnnouncements },
+    { key: 'activities', label: '活动管理', icon: '🏃', group: '社区运营', mod: 'community', load: loadActivities },
+    { key: 'complaints', label: '投诉处理', icon: '📝', group: '社区运营', mod: 'community', load: loadComplaints },
+    { key: 'records', label: '积分记录', icon: '🧧', group: '社区运营', mod: 'community', load: loadRecords },
+    { key: 'configs', label: '积分规则', icon: '⚙️', group: '社区运营', mod: 'community', action: 'write', load: loadPointConfigs },
+    { key: 'leaves', label: '休假 / 调休', icon: '🏖️', group: '内部管理', mod: 'leave', load: loadLeaves },
+    { key: 'admins', label: '管理员审批', icon: '🧑‍💼', group: '内部管理', mod: 'system', action: 'write', load: loadAdmins },
+    { key: 'dataio', label: '数据导入导出', icon: '📦', group: '内部管理', mod: 'system', load: loadIoLogs },
+    { key: 'insurance', label: '保险台账', icon: '🛡️', group: '内部管理', mod: 'household', load: loadInsuranceView },
+    { key: 'party', label: '党建台账', icon: '🚩', group: '内部管理', mod: 'party', load: loadPartyView },
+    { key: 'perms', label: '角色与权限', icon: '🔐', group: '系统', mod: 'system', load: loadPermsView },
+];
+
+function moduleVisible(m) {
+    return hasPerm(m.mod, m.action || 'read');
+}
+
+function buildNav() {
+    const root = $('nav-root');
+    const visible = MODULES.filter(moduleVisible);
+    root.innerHTML = NAV_GROUPS.map(g => {
+        const items = visible.filter(m => m.group === g);
+        if (items.length === 0) return '';
+        return '<div class="nav-group-label">' + esc(g) + '</div>' + items.map(m =>
+            '<div class="nav-item' + (m.key === activeTab ? ' active' : '') + '" data-tab="' + m.key + '">' + m.icon + ' ' + esc(m.label) + '</div>'
+        ).join('');
+    }).join('');
+    root.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => switchTab(item.dataset.tab));
+    });
+    return visible;
+}
+
+function switchTab(tab) {
+    const mod = MODULES.find(m => m.key === tab && moduleVisible(m));
+    if (!mod) return;
+    activeTab = tab;
+    $('nav-root').querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.tab === tab));
+    MODULES.forEach(m => { const el = $('tab-' + m.key); if (el) el.classList.toggle('hidden', m.key !== tab); });
+    if (mod.load) mod.load();
+}
+
+/* ================= 公告 ================= */
+async function loadAnnouncements() {
+    $('ann-list').innerHTML = '<div class="loading">加载中…</div>';
+    const r = await cloud.database.from('announcements').select('id,title,content,active,created_at').order('created_at', { ascending: false }).limit(30);
+    if (r.error) { $('ann-list').innerHTML = '<div class="empty">加载失败：' + errMsg(r.error) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { $('ann-list').innerHTML = '<div class="empty">还没有公告</div>'; return; }
+    $('ann-list').innerHTML = '<table><tr><th>标题</th><th>内容</th><th>日期</th><th>状态</th><th>操作</th></tr>' +
+        rows.map(row => '<tr><td><b>' + esc(row.title) + '</b></td><td class="muted">' + esc(row.content || '—') + '</td><td class="muted">' + fmtDate(row.created_at) + '</td><td>' + badge(row.active ? '进行中' : '已驳回').replace('进行中', '展示中').replace('已驳回', '已撤下') + '</td>' +
+        '<td><div class="actions"><button class="btn btn-sm ' + (row.active ? 'btn-warn' : 'btn-ghost') + '" onclick="toggleAnn(' + row.id + ',' + (!row.active) + ')">' + (row.active ? '撤下' : '重新展示') + '</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="delAnn(' + row.id + ')">删除</button></div></td></tr>').join('') + '</table>';
+}
+function esc(s) { return String(s == null ? '' : s).replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+$('btn-ann').addEventListener('click', async () => {
+    const title = $('ann-title').value.trim();
+    if (!title) { $('ann-error').textContent = '请填写公告标题'; return; }
+    $('ann-error').textContent = '';
+    $('btn-ann').disabled = true;
+    const r = await cloud.database.from('announcements').insert({
+        title: title, content: $('ann-content').value.trim(), active: true,
+        created_by: (currentUser && currentUser.email) || '',
+    }).select('id');
+    $('btn-ann').disabled = false;
+    if (r.error) { $('ann-error').textContent = errMsg(r.error, '发布失败'); return; }
+    toast('公告已发布');
+    $('ann-title').value = ''; $('ann-content').value = '';
+    loadAnnouncements();
+});
+
+async function toggleAnn(id, active) {
+    await cloud.database.from('announcements').update({ active: active }).eq('id', id).select('id');
+    loadAnnouncements();
+}
+async function delAnn(id) {
+    if (!confirm('删除后不可恢复，确定删除该公告？')) return;
+    await cloud.database.from('announcements').delete().eq('id', id).select('id');
+    toast('已删除');
+    loadAnnouncements();
+}
+
+/* ================= 活动 ================= */
+async function loadActivities() {
+    $('act-list').innerHTML = '<div class="loading">加载中…</div>';
+    const [a, c, s] = await Promise.all([
+        cloud.database.from('activities').select('id,title,points,checkin_code,checkout_code,status,created_at,activity_time,max_enrollment,signup_deadline,need_signup').order('created_at', { ascending: false }).limit(20),
+        cloud.database.from('activity_checkins').select('activity_id,checkin_type').limit(500),
+        cloud.database.from('activity_signups').select('activity_id,owner_name').limit(1000),
+    ]);
+    if (a.error) { $('act-list').innerHTML = '<div class="empty">加载失败：' + errMsg(a.error) + '</div>'; return; }
+    const checkins = c.error ? [] : (Array.isArray(c.data) ? c.data : []);
+    const signups = s.error ? [] : (Array.isArray(s.data) ? s.data : []);
+    const rows = Array.isArray(a.data) ? a.data : [];
+    if (rows.length === 0) { $('act-list').innerHTML = '<div class="empty">还没有活动</div>'; return; }
+    $('act-list').innerHTML = rows.map(row => {
+        const mySignups = signups.filter(x => x.activity_id === row.id);
+        const inCount = checkins.filter(x => x.activity_id === row.id && x.checkin_type === '签到').length;
+        const outCount = checkins.filter(x => x.activity_id === row.id && x.checkin_type === '签退').length;
+        return '<div style="padding:14px 0;border-bottom:1px solid #f4f6fa;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="font-size:15px;">' + esc(row.title) + '</b>' + badge(row.status || '进行中') + '</div>' +
+            '<div class="muted" style="font-size:13px;line-height:1.8;">奖励 ' + row.points + ' 分 · 签到 ' + inCount + ' 人 · 签退 ' + outCount + ' 人' +
+            (row.activity_time ? ' · 活动时间 ' + fmtDateTime(row.activity_time) : '') +
+            (row.need_signup ? ' · 报名 ' + mySignups.length + (row.max_enrollment ? '/' + row.max_enrollment : '') + ' 人' + (row.signup_deadline ? ' · 截止 ' + fmtDateTime(row.signup_deadline) : '') : '') + '</div>' +
+            (mySignups.length ? '<div class="muted" style="font-size:12px;margin-top:4px;">已报名：' + esc(mySignups.map(x => x.owner_name || '住户').slice(0, 15).join('、')) + '</div>' : '') +
+            '<div style="margin-top:10px;" class="actions">' +
+            '<button class="btn btn-sm btn-primary" onclick="showQr(' + row.id + ',\'签到\')">签到码 ' + row.checkin_code + '</button>' +
+            '<button class="btn btn-sm btn-primary" onclick="showQr(' + row.id + ',\'签退\')">签退码 ' + row.checkout_code + '</button>' +
+            (row.status !== '已结束' ? '<button class="btn btn-sm btn-ghost" onclick="endAct(' + row.id + ')">结束活动</button>' : '') +
+            '</div></div>';
+    }).join('');
+}
+
+$('btn-act').addEventListener('click', async () => {
+    const title = $('act-title').value.trim();
+    const points = Math.floor(Number($('act-points').value));
+    if (!title || !Number.isFinite(points) || points <= 0) { $('act-error').textContent = '请填写活动名称和有效积分'; return; }
+    const maxRaw = Math.floor(Number($('act-max').value) || 0);
+    const maxEnrollment = maxRaw > 0 ? maxRaw : null;
+    const toIso = (d, t) => (d && t) ? d + 'T' + t + ':00+08:00' : null;
+    const activityTime = toIso($('act-date').value, $('act-time').value);
+    const signupDeadline = toIso($('dl-date').value, $('dl-time').value);
+    if (signupDeadline && activityTime && signupDeadline > activityTime) { $('act-error').textContent = '报名截止时间不能晚于活动时间'; return; }
+    $('act-error').textContent = '';
+    $('btn-act').disabled = true;
+    const r = await cloud.database.from('activities').insert({
+        title: title, points: points,
+        checkin_code: randomCode(), checkout_code: randomCode(),
+        status: '进行中',
+        created_by: (currentUser && currentUser.email) || '',
+        activity_time: activityTime, max_enrollment: maxEnrollment,
+        signup_deadline: signupDeadline, need_signup: !!(maxEnrollment || signupDeadline),
+    }).select('id');
+    $('btn-act').disabled = false;
+    if (r.error) { $('act-error').textContent = errMsg(r.error, '创建失败'); return; }
+    toast('活动已创建');
+    $('act-title').value = ''; $('act-max').value = ''; $('act-date').value = ''; $('act-time').value = ''; $('dl-date').value = ''; $('dl-time').value = '';
+    loadActivities();
+});
+
+async function endAct(id) {
+    if (!confirm('结束后居民不能再签到签退，确定？')) return;
+    await cloud.database.from('activities').update({ status: '已结束' }).eq('id', id).select('id');
+    toast('活动已结束');
+    loadActivities();
+}
+
+let qrCache = {};
+async function showQr(id, type) {
+    const r = await cloud.database.from('activities').select('id,title,checkin_code,checkout_code').eq('id', id).maybeSingle();
+    if (r.error || !r.data) { toast('活动加载失败'); return; }
+    const act = r.data;
+    const code = type === '签到' ? act.checkin_code : act.checkout_code;
+    $('qr-title').textContent = act.title + ' · ' + type + '码 ' + code;
+    $('qr-mask').classList.remove('hidden');
+    const box = $('qr-box');
+    box.innerHTML = '';
+    new QRCode(box, { text: QR_PREFIX + act.id + '|' + (type === '签到' ? 'IN' : 'OUT') + '|' + code, width: 220, height: 220 });
+}
+$('btn-qr-close').addEventListener('click', () => $('qr-mask').classList.add('hidden'));
+$('qr-mask').addEventListener('click', e => { if (e.target === $('qr-mask')) $('qr-mask').classList.add('hidden'); });
+
+/* ================= 投诉 ================= */
+async function loadComplaints() {
+    $('complaint-list').innerHTML = '<div class="loading">加载中…</div>';
+    const r = await cloud.database.from('complaints').select('id,owner_id,community,category,content,contact,status,reply,is_public,created_at').order('created_at', { ascending: false }).limit(50);
+    if (r.error) { $('complaint-list').innerHTML = '<div class="empty">加载失败：' + errMsg(r.error) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { $('complaint-list').innerHTML = '<div class="empty">暂无投诉</div>'; return; }
+    $('complaint-list').innerHTML = '<table><tr><th>日期</th><th>小区</th><th>分类</th><th>内容</th><th>可见范围</th><th>状态</th><th>回复</th><th>操作</th></tr>' +
+        rows.map(row => '<tr><td class="muted">' + fmtDate(row.created_at) + '</td><td>' + esc(row.community || '—') + '</td><td>' + esc(row.category || '') + '</td><td style="max-width:260px;">' + esc(row.content) + (row.contact ? '<div class="muted">联系：' + esc(row.contact) + '</div>' : '') + '</td><td>' + (row.is_public ? '公开公示' : '<span class="muted">仅本人及工作人员</span>') + '</td><td>' + badge(row.status || '待处理') + '</td><td class="muted" style="max-width:180px;">' + esc(row.reply || '—') + '</td>' +
+        '<td><div class="actions">' +
+        (row.status === '待处理' ? '<button class="btn btn-sm btn-ghost" onclick="setComplaint(' + row.id + ',\'处理中\')">处理中</button>' : '') +
+        (row.status !== '已处理' ? '<button class="btn btn-sm btn-primary" onclick="setComplaint(' + row.id + ',\'已处理\')">已处理</button>' : '') +
+        '<button class="btn btn-sm btn-warn" onclick="replyComplaint(' + row.id + ')">回复</button>' +
+        '</div></td></tr>').join('') + '</table>';
+}
+async function setComplaint(id, status) {
+    const u = await cloud.database.from('complaints').update({ status: status }).eq('id', id).select('id,status');
+    if (u.error || !Array.isArray(u.data) || u.data.length === 0) { toast('更新未成功'); return; }
+    toast('已更新');
+    loadComplaints();
+}
+async function replyComplaint(id) {
+    const reply = prompt('输入回复内容（居民可在「投诉公示」查看自己的投诉与处理进度）：');
+    if (reply === null || reply.trim() === '') return;
+    const u = await cloud.database.from('complaints').update({ reply: reply.trim(), status: '处理中' }).eq('id', id).select('id,reply');
+    if (u.error || !Array.isArray(u.data) || u.data.length === 0) { toast('回复未成功'); return; }
+    toast('已回复');
+    loadComplaints();
+}
+
+/* ================= 休假 / 调休 ================= */
+async function loadLeaves() {
+    $('leave-list').innerHTML = '<div class="loading">加载中…</div>';
+    $('ot-list').innerHTML = '<div class="loading">加载中…</div>';
+    $('quota-list').innerHTML = '<div class="loading">加载中…</div>';
+    const [lv, ot, rl] = await Promise.all([
+        cloud.database.from('leave_requests').select('id,owner_id,staff_name,leave_type,duration_type,start_period,end_period,community,start_date,end_date,days,reason,status,approver_note,approved_by,approved_at,created_at').order('created_at', { ascending: false }).limit(50),
+        cloud.database.from('overtimes').select('id,owner_id,staff_name,community,ot_date,days,reason,status,approved_by,approved_at,created_at').order('created_at', { ascending: false }).limit(50),
+        cloud.database.from('leave_rules').select('rule_key,rule_value').limit(20),
+    ]);
+    if (lv.error || ot.error) { $('leave-list').innerHTML = '<div class="empty">加载失败：' + errMsg(lv.error || ot.error) + '</div>'; return; }
+    const leaveRows = Array.isArray(lv.data) ? lv.data : [];
+    const otRows = Array.isArray(ot.data) ? ot.data : [];
+
+    // 调休额度：按提交人（owner_id）聚合；加班折算比例读 leave_rules.comp_ratio，默认 1
+    let compRatio = 1;
+    if (rl && !rl.error && Array.isArray(rl.data)) {
+        const ratioRow = rl.data.find(r => r.rule_key === 'comp_ratio');
+        if (ratioRow && Number(ratioRow.rule_value) > 0) compRatio = Number(ratioRow.rule_value);
+    }
+    const quota = {};
+    for (const row of otRows) {
+        if (row.status === '已批准') quota[row.owner_id] = (quota[row.owner_id] || 0) + (Number(row.days) || 0) * compRatio;
+    }
+    for (const row of leaveRows) {
+        if (row.leave_type === '调休' && row.status === '已批准') quota[row.owner_id] = (quota[row.owner_id] || 0) - (Number(row.days) || 0);
+    }
+    const names = {};
+    otRows.forEach(r => { names[r.owner_id] = r.staff_name; });
+    leaveRows.forEach(r => { if (!names[r.owner_id]) names[r.owner_id] = r.staff_name; });
+    const quotaKeys = Object.keys(quota);
+    $('quota-list').innerHTML = quotaKeys.length === 0 ? '<div class="empty">暂无额度数据</div>' :
+        '<table><tr><th>工作人员</th><th>剩余调休额度</th></tr>' +
+        quotaKeys.map(uid => '<tr><td>' + esc(names[uid] || uid.slice(0, 8)) + '</td><td><b style="color:#3b6ef5;font-size:16px;">' + (Math.round((quota[uid] || 0) * 100) / 100) + ' 天</b></td></tr>').join('') + '</table>';
+
+    // 加班审批
+    $('ot-list').innerHTML = otRows.length === 0 ? '<div class="empty">暂无加班登记</div>' :
+        '<table><tr><th>提交人</th><th>小区</th><th>加班日期</th><th>天数</th><th>说明</th><th>状态</th><th>操作</th></tr>' +
+        otRows.map(row => '<tr><td>' + esc(row.staff_name) + '</td><td>' + esc(row.community || '—') + '</td><td class="muted">' + fmtDate(row.ot_date) + '</td><td>' + row.days + ' 天</td><td class="muted">' + esc(row.reason || '—') + '</td><td>' + badge(row.status) + '</td>' +
+        '<td><div class="actions">' + (row.status === '待审批' ?
+            '<button class="btn btn-sm btn-primary" onclick="setOt(' + row.id + ',\'已批准\')">批准</button><button class="btn btn-sm btn-danger" onclick="setOt(' + row.id + ',\'已驳回\')">驳回</button>' : '—') +
+        '</div></td></tr>').join('') + '</table>';
+
+    // 休假审批
+    $('leave-list').innerHTML = leaveRows.length === 0 ? '<div class="empty">暂无休假申请</div>' :
+        '<table><tr><th>提交人</th><th>小区</th><th>类型</th><th>日期</th><th>天数</th><th>事由</th><th>状态</th><th>操作</th></tr>' +
+        leaveRows.map(row => {
+            const half = row.duration_type === '半天';
+            const typeText = esc(row.leave_type || '事假') + (half ? '（半天·' + esc(row.start_period || '上午') + '）' : '');
+            const dateText = half ? (row.start_date || '') + ' ' + esc(row.start_period || '') : (row.start_date || '') + ' ~ ' + (row.end_date || '');
+            const audit = row.approved_by ? '<div class="muted" style="font-size:11px;">' + esc(row.approved_by) + '</div>' : '';
+            return '<tr><td>' + esc(row.staff_name) + '</td><td>' + esc(row.community || '—') + '</td><td>' + typeText + '</td><td class="muted">' + dateText + '</td><td>' + (Number(row.days) || '—') + ' 天</td><td class="muted" style="max-width:160px;">' + esc(row.reason || '—') + '</td><td>' + badge(row.status) + audit + '</td>' +
+        '<td><div class="actions">' + (row.status === '待审批' ?
+            '<button class="btn btn-sm btn-primary" onclick="setLeave(' + row.id + ',\'已批准\')">批准</button><button class="btn btn-sm btn-danger" onclick="setLeave(' + row.id + ',\'已驳回\')">驳回</button>' : '—') +
+        '</div></td></tr>';
+        }).join('') + '</table>';
+}
+
+/* ===== G2 审批引擎（web-admin 端）：与小程序 utils/approval.js 同一口径，逐级流转、全部通过才生效 ===== */
+function webActor() {
+    return {
+        id: String((currentUser && currentUser.id) || ''),
+        name: (currentUser && (currentUser.email || currentUser.name)) || '管理员',
+        role: permCtx.role,
+    };
+}
+
+async function webActTask(task, action, comment) {
+    const actor = webActor();
+    if (!(actor.role === task.approver_role || actor.role === 'sysadmin')) {
+        return { error: { message: '该步骤需「' + (ROLE_LABELS[task.approver_role] || task.approver_role) + '」审批，当前角色（' + permCtx.roleLabel + '）无法操作' } };
+    }
+    const approve = action === 'approve';
+    const note = String(comment || '').trim() || (approve ? '同意' : '不予批准');
+    const now = new Date().toISOString();
+    const insRes = await cloud.database.from('approval_instances').select('id,biz_table,biz_id,status,current_step,total_steps').eq('id', task.instance_id).limit(1);
+    const instance = (!insRes.error && Array.isArray(insRes.data) && insRes.data[0]) || null;
+    if (!instance) return { error: { message: '审批实例不存在' } };
+    if (instance.status !== '审批中') return { error: { message: '该审批已结束（' + instance.status + '）' } };
+    if (Number(task.step_order) !== Number(instance.current_step)) return { error: { message: '当前处于第 ' + instance.current_step + ' 步，尚未轮到该步骤' } };
+
+    const tUpd = await cloud.database.from('approval_tasks').update({
+        status: approve ? '已通过' : '已驳回', approver_id: actor.id, approver_name: actor.name, comment: note, acted_at: now,
+    }).eq('id', task.id).select('id');
+    if (tUpd.error) return { error: tUpd.error };
+
+    const finishBiz = async (status) => cloud.database.from(instance.biz_table).update({
+        status: status, approver_note: note, approved_by: actor.id, approved_at: now,
+    }).eq('id', instance.biz_id).select('id,status');
+
+    if (!approve) {
+        await cloud.database.from('approval_instances').update({ status: '已驳回', finished_at: now }).eq('id', instance.id).select('id');
+        const b = await finishBiz('已驳回');
+        return b.error ? { error: b.error } : { done: true, result: '已驳回' };
+    }
+    if (Number(instance.current_step) < Number(instance.total_steps)) {
+        await cloud.database.from('approval_instances').update({ current_step: Number(instance.current_step) + 1 }).eq('id', instance.id).select('id');
+        return { done: false, nextStep: Number(instance.current_step) + 1, totalSteps: Number(instance.total_steps) };
+    }
+    await cloud.database.from('approval_instances').update({ status: '已通过', finished_at: now }).eq('id', instance.id).select('id');
+    const b = await finishBiz('已批准');
+    return b.error ? { error: b.error } : { done: true, result: '已批准' };
+}
+
+async function webActOnBiz(bizTable, bizId, action, comment) {
+    if (!hasPerm('leave', 'audit')) {
+        return { error: { message: '当前角色「' + permCtx.roleLabel + '」无请休假审批权限（leave · 审批）' } };
+    }
+    const insRes = await cloud.database.from('approval_instances').select('id,status,current_step').eq('biz_table', bizTable).eq('biz_id', bizId).order('id', { ascending: false }).limit(1);
+    if (insRes.error) return { error: insRes.error };
+    const rows = Array.isArray(insRes.data) ? insRes.data : [];
+    if (rows.length === 0) return { error: { message: '未找到该记录的审批实例（历史数据未走审批引擎）' } };
+    const inst = rows[0];
+    if (inst.status !== '审批中') return { error: { message: '该记录审批已结束（' + inst.status + '）' } };
+    const tRes = await cloud.database.from('approval_tasks').select('id,instance_id,step_order,step_label,approver_role,status').eq('instance_id', inst.id).eq('step_order', inst.current_step).limit(1);
+    if (tRes.error) return { error: tRes.error };
+    const tasks = Array.isArray(tRes.data) ? tRes.data : [];
+    if (tasks.length === 0) return { error: { message: '当前步骤审批任务缺失' } };
+    return webActTask(tasks[0], action, comment);
+}
+
+async function runWebApproval(bizTable, bizId, action, defaultNote) {
+    const comment = prompt(action === 'approve' ? '审批意见（留空为「同意」）' : '驳回理由（留空为「不予批准」）', defaultNote || '');
+    if (comment === null) return;
+    const r = await webActOnBiz(bizTable, bizId, action, comment);
+    if (r.error) { toast(r.error.message || '操作未成功'); return; }
+    if (r.done) toast(r.result === '已批准' ? '已批准（全部步骤通过，已生效）' : '已驳回');
+    else toast('本级已通过，流转至第 ' + r.nextStep + '/' + r.totalSteps + ' 级');
+    loadLeaves();
+}
+
+async function setOt(id, status) {
+    return runWebApproval('overtimes', id, status === '已批准' ? 'approve' : 'reject', status === '已批准' ? '加班确认，额度已累加' : '加班记录不实或不予认定');
+}
+async function setLeave(id, status) {
+    return runWebApproval('leave_requests', id, status === '已批准' ? 'approve' : 'reject', status === '已批准' ? '同意，注意工作交接' : '人手紧张，请调整时间');
+}
+
+/* ===== A 档补缺：H5 保险台账 / P2-P4 党建台账 ===== */
+function val(id) { const el = $(id); return el ? String(el.value || '').trim() : ''; }
+function shortDay(v) { return String(v == null ? '' : v).slice(0, 10); }
+function attr(s) { return esc(s).replace(/"/g, '&quot;'); }
+
+async function loadInsuranceView() {
+    $('ins-list').innerHTML = '<div class="loading">加载中…</div>';
+    const r = await cloud.database.from('insurance_records')
+        .select('id,policy_no,insurance_type,insured_name,id_card,start_date,end_date,operator,community,created_at')
+        .order('created_at', { ascending: false }).limit(100);
+    if (r.error) { $('ins-list').innerHTML = '<div class="empty">加载失败：' + esc(errMsg(r.error, '未知错误')) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { $('ins-list').innerHTML = '<div class="empty">暂无投保记录</div>'; return; }
+    $('ins-list').innerHTML = '<table><tr><th>投保编号</th><th>险种</th><th>投保人</th><th>起始</th><th>终止</th><th>经办人</th><th>操作</th></tr>' +
+        rows.map(x => '<tr><td class="muted">' + esc(x.policy_no) + '</td>' +
+            '<td><input id="ins-' + x.id + '-insurance_type" style="width:110px" value="' + attr(x.insurance_type) + '"></td>' +
+            '<td><input id="ins-' + x.id + '-insured_name" style="width:110px" value="' + attr(x.insured_name) + '"></td>' +
+            '<td><input id="ins-' + x.id + '-start_date" style="width:120px" value="' + attr(shortDay(x.start_date)) + '"></td>' +
+            '<td><input id="ins-' + x.id + '-end_date" style="width:120px" value="' + attr(shortDay(x.end_date)) + '"></td>' +
+            '<td><input id="ins-' + x.id + '-operator" style="width:90px" value="' + attr(x.operator) + '"></td>' +
+            '<td><div class="actions"><button class="btn btn-sm" onclick="saveInsuranceRow(' + x.id + ')">保存</button>' +
+            '<button class="btn btn-sm btn-danger" onclick="delInsurance(' + x.id + ')">删除</button></div></td></tr>').join('') + '</table>';
+}
+async function saveInsuranceRow(id) {
+    const payload = {};
+    ['insurance_type', 'insured_name', 'start_date', 'end_date', 'operator'].forEach(k => {
+        payload[k] = val('ins-' + id + '-' + k);
+    });
+    if (!payload.insured_name) { toast('投保人不能为空'); return; }
+    payload.end_date = payload.end_date || null;
+    const r = await cloud.database.from('insurance_records').update(payload).eq('id', id).select('id');
+    if (r.error) { toast('保存失败：' + errMsg(r.error, '请检查权限')); return; }
+    toast('已保存'); loadInsuranceView();
+}
+async function addInsurance() {
+    $('ins-error').textContent = '';
+    const policy_no = val('ins-new-policy'), insured_name = val('ins-new-name');
+    if (!policy_no || !insured_name) { $('ins-error').textContent = '投保编号与投保人为必填'; return; }
+    const r = await cloud.database.from('insurance_records').insert({
+        policy_no: policy_no, insurance_type: val('ins-new-type'), insured_name: insured_name,
+        id_card: val('ins-new-idcard'), start_date: val('ins-new-start') || new Date().toISOString().slice(0, 10),
+        end_date: val('ins-new-end') || null, operator: val('ins-new-operator'),
+    }).select('id');
+    if (r.error) { $('ins-error').textContent = errMsg(r.error, '新增失败（投保编号可能重复）'); return; }
+    ['policy', 'type', 'name', 'idcard', 'start', 'end', 'operator'].forEach(k => { const el = $('ins-new-' + k); if (el) el.value = ''; });
+    toast('已新增'); loadInsuranceView();
+}
+async function delInsurance(id) {
+    if (!confirm('确认删除这条投保记录？')) return;
+    const r = await cloud.database.from('insurance_records').delete().eq('id', id).select('id');
+    if (r.error) { toast('删除失败：' + errMsg(r.error, '请检查权限')); return; }
+    toast('已删除'); loadInsuranceView();
+}
+
+async function loadPartyView() { loadHighlights(); loadRosters(); loadLearning(); }
+async function loadHighlights() {
+    const r = await cloud.database.from('party_highlights').select('id,metric_key,label,value,unit,period,description').order('id', { ascending: true }).limit(50);
+    if (r.error) { $('party-highlights').innerHTML = '<div class="empty">加载失败：' + esc(errMsg(r.error, '未知错误')) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    $('party-highlights').innerHTML = rows.length === 0 ? '<div class="empty">暂无指标</div>' :
+        '<table><tr><th>指标</th><th>数量</th><th>单位</th><th>统计期</th><th>操作</th></tr>' +
+        rows.map(x => '<tr><td><b>' + esc(x.label) + '</b><div class="muted">' + esc(x.description || '') + '</div></td>' +
+            '<td><input id="hl-' + x.id + '" style="width:90px" type="number" value="' + attr(x.value) + '"></td>' +
+            '<td class="muted">' + esc(x.unit || '个') + '</td><td class="muted">' + esc(x.period || '—') + '</td>' +
+            '<td><button class="btn btn-sm" onclick="saveHighlight(' + x.id + ')">保存</button></td></tr>').join('') + '</table>';
+}
+async function saveHighlight(id) {
+    const value = Number(val('hl-' + id)) || 0;
+    const r = await cloud.database.from('party_highlights').update({ value: value }).eq('id', id).select('id');
+    if (r.error) { toast('保存失败：' + errMsg(r.error, '请检查权限')); return; }
+    toast('已保存'); loadHighlights();
+}
+async function loadRosters() {
+    const r = await cloud.database.from('party_rosters').select('id,category,name,role,unit,quantity,note,created_at').order('created_at', { ascending: false }).limit(100);
+    if (r.error) { $('party-rosters').innerHTML = '<div class="empty">加载失败：' + esc(errMsg(r.error, '未知错误')) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    $('party-rosters').innerHTML = rows.length === 0 ? '<div class="empty">暂无清单记录</div>' :
+        '<table><tr><th>类别</th><th>名称</th><th>职务/角色</th><th>单位</th><th>数量</th><th>操作</th></tr>' +
+        rows.map(x => '<tr><td>' + esc(x.category) + '</td><td><b>' + esc(x.name) + '</b></td><td class="muted">' + esc(x.role || '—') + '</td>' +
+            '<td class="muted">' + esc(x.unit || '—') + '</td><td class="muted">' + esc(x.quantity == null ? '—' : x.quantity) + '</td>' +
+            '<td><button class="btn btn-sm btn-danger" onclick="delRoster(' + x.id + ')">删除</button></td></tr>').join('') + '</table>';
+}
+async function addRoster() {
+    const category = val('pr-new-cat'), name = val('pr-new-name');
+    if (!category || !name) { $('party-error').textContent = '清单类别与名称为必填'; return; }
+    $('party-error').textContent = '';
+    const qty = val('pr-new-qty');
+    const r = await cloud.database.from('party_rosters').insert({
+        category: category, name: name, role: val('pr-new-role'), unit: val('pr-new-unit'),
+        quantity: qty === '' ? null : (Number(qty) || 0),
+    }).select('id');
+    if (r.error) { $('party-error').textContent = errMsg(r.error, '新增失败'); return; }
+    ['cat', 'name', 'role', 'unit', 'qty'].forEach(k => { const el = $('pr-new-' + k); if (el) el.value = ''; });
+    toast('已新增'); loadRosters();
+}
+async function delRoster(id) {
+    if (!confirm('确认删除这条清单记录？')) return;
+    const r = await cloud.database.from('party_rosters').delete().eq('id', id).select('id');
+    if (r.error) { toast('删除失败：' + errMsg(r.error, '请检查权限')); return; }
+    toast('已删除'); loadRosters();
+}
+async function loadLearning() {
+    const r = await cloud.database.from('party_learning').select('id,title,category,summary,publisher,published_date,status,created_at').order('published_date', { ascending: false }).limit(100);
+    if (r.error) { $('party-learning').innerHTML = '<div class="empty">加载失败：' + esc(errMsg(r.error, '未知错误')) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    $('party-learning').innerHTML = rows.length === 0 ? '<div class="empty">暂无学习专栏内容</div>' :
+        '<table><tr><th>标题</th><th>栏目</th><th>摘要</th><th>发布日期</th><th>状态</th><th>操作</th></tr>' +
+        rows.map(x => '<tr><td><b>' + esc(x.title) + '</b></td><td class="muted">' + esc(x.category || '学习专栏') + '</td>' +
+            '<td class="muted">' + esc(x.summary || '—') + '</td><td class="muted">' + esc(shortDay(x.published_date) || '—') + '</td>' +
+            '<td>' + esc(x.status || '已发布') + '</td>' +
+            '<td><button class="btn btn-sm btn-danger" onclick="delLearning(' + x.id + ')">删除</button></td></tr>').join('') + '</table>';
+}
+async function addLearning() {
+    const title = val('pl-new-title');
+    if (!title) { $('party-error').textContent = '学习专栏标题为必填'; return; }
+    $('party-error').textContent = '';
+    const r = await cloud.database.from('party_learning').insert({
+        title: title, category: val('pl-new-cat') || '学习专栏', summary: val('pl-new-summary'),
+        content: val('pl-new-content'), publisher: val('pl-new-publisher'),
+        published_date: new Date().toISOString().slice(0, 10), status: '已发布',
+    }).select('id');
+    if (r.error) { $('party-error').textContent = errMsg(r.error, '发布失败'); return; }
+    ['title', 'summary', 'content', 'publisher'].forEach(k => { const el = $('pl-new-' + k); if (el) el.value = ''; });
+    toast('已发布'); loadLearning();
+}
+async function delLearning(id) {
+    if (!confirm('确认删除这篇学习专栏？')) return;
+    const r = await cloud.database.from('party_learning').delete().eq('id', id).select('id');
+    if (r.error) { toast('删除失败：' + errMsg(r.error, '请检查权限')); return; }
+    toast('已删除'); loadLearning();
+}
+
+/* ===== A7 积分规则配置（与小程序 console 同口径，读同一份 point_config） ===== */
+async function loadPointConfigs() {
+    $('config-list').innerHTML = '<div class="loading">加载中…</div>';
+    const r = await cloud.database.from('point_config')
+        .select('id,config_key,label,config_value,unit,description')
+        .order('id', { ascending: true }).limit(50);
+    if (r.error) { $('config-list').innerHTML = '<div class="empty">加载失败：' + esc(errMsg(r.error, '未知错误')) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { $('config-list').innerHTML = '<div class="empty">暂无规则配置</div>'; return; }
+    $('config-list').innerHTML = '<table><tr><th>规则项</th><th>当前值</th><th>单位</th><th>说明</th><th>操作</th></tr>' +
+        rows.map(row => '<tr><td><b>' + esc(row.label || row.config_key) + '</b><div class="muted">' + esc(row.config_key) + '</div></td>' +
+            '<td><input id="cfg-' + row.id + '" style="width:120px" value="' + esc(row.config_value) + '" /></td>' +
+            '<td class="muted">' + esc(row.unit || '—') + '</td>' +
+            '<td class="muted">' + esc(row.description || '—') + '</td>' +
+            '<td><button class="btn btn-sm" onclick="saveWebConfig(' + row.id + ')">保存</button></td></tr>').join('') + '</table>';
+}
+async function saveWebConfig(id) {
+    const el = $('cfg-' + id);
+    const value = el ? el.value.trim() : '';
+    if (!value) { toast('配置值不能为空'); return; }
+    const r = await cloud.database.from('point_config')
+        .update({ config_value: value, updated_at: new Date().toISOString() })
+        .eq('id', id).select('id');
+    if (r.error || !Array.isArray(r.data) || r.data.length === 0) {
+        toast('保存失败：' + errMsg(r.error, '请检查管理员权限')); return;
+    }
+    toast('已保存');
+    loadPointConfigs();
+}
+
+/* ===== G4 角色与权限视图（只读；修改在小程序「系统管理」） ===== */
+const WEB_MODULE_LABELS = {
+    community: '社区运营', household: '户籍台账', population: '人口信息', migration: '迁入迁出',
+    stats: '人口统计', dictionaries: '字典管理', leave: '请休假', party: '党建大屏', monitor: '监控预览', system: '系统管理',
+};
+
+async function loadPermsView() {
+    $('role-list').innerHTML = '<div class="loading">加载中…</div>';
+    $('perm-matrix').innerHTML = '<div class="loading">加载中…</div>';
+    $('group-list').innerHTML = '<div class="loading">加载中…</div>';
+    $('perm-stats').innerHTML = '';
+    const [rolesRes, permRes, groupRes, adminRes] = await Promise.all([
+        cloud.database.from('staff_roles').select('id,role_key,label,description,sort_order').order('sort_order', { ascending: true }).limit(50),
+        cloud.database.from('staff_permissions').select('role_key,module_key,can_read,can_write,can_audit').limit(200),
+        cloud.database.from('admin_groups').select('id,group_name,description,created_at').order('id', { ascending: true }).limit(50),
+        cloud.database.from('admins').select('id,user_id,name,status,role,group_id').order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (rolesRes.error || permRes.error) {
+        $('role-list').innerHTML = '<div class="empty">加载失败：' + esc(errMsg(rolesRes.error || permRes.error)) + '</div>';
+        return;
+    }
+    const roles = Array.isArray(rolesRes.data) ? rolesRes.data : [];
+    const perms = Array.isArray(permRes.data) ? permRes.data : [];
+    const groups = (!groupRes.error && Array.isArray(groupRes.data)) ? groupRes.data : [];
+    const admins = (!adminRes.error && Array.isArray(adminRes.data)) ? adminRes.data : [];
+
+    $('perm-stats').innerHTML =
+        '<div class="stat-card"><div class="stat-label">我的角色</div><div class="stat-value">' + esc(permCtx.roleLabel) + '</div><div class="stat-sub">' + esc(permCtx.role) + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">角色数</div><div class="stat-value">' + roles.length + '</div><div class="stat-sub">含班子领导 / 办事员 / 系统管理员 / 书记</div></div>' +
+        '<div class="stat-card"><div class="stat-label">权限项</div><div class="stat-value">' + perms.length + '</div><div class="stat-sub">角色 × 模块矩阵</div></div>' +
+        '<div class="stat-card"><div class="stat-label">工作人员账号</div><div class="stat-value">' + admins.length + '</div><div class="stat-sub">已通过 ' + admins.filter(a => a.status === '已通过').length + ' 个</div></div>';
+
+    $('role-list').innerHTML = roles.length === 0 ? '<div class="empty">暂无角色</div>' :
+        '<table><tr><th>角色标识</th><th>名称</th><th>说明</th><th>账号数</th></tr>' +
+        roles.map(r => '<tr><td><code>' + esc(r.role_key) + '</code></td><td><b>' + esc(r.label) + '</b></td><td class="muted">' + esc(r.description || '—') + '</td><td>' + admins.filter(a => normalizeRoleKey(a.role, roles) === r.role_key).length + '</td></tr>').join('') + '</table>';
+
+    const modKeys = Object.keys(WEB_MODULE_LABELS).filter(k => perms.some(p => p.module_key === k));
+    const mark = (ok, text) => ok ? '<span class="perm-yes">' + text + '</span>' : '<span class="perm-no">·</span>';
+    $('perm-matrix').innerHTML = modKeys.length === 0 ? '<div class="empty">暂无权限配置</div>' :
+        '<table class="perm-matrix"><tr><th>模块</th>' + roles.map(r => '<th>' + esc(r.label) + '</th>').join('') + '</tr>' +
+        modKeys.map(m => '<tr><td><b>' + esc(WEB_MODULE_LABELS[m]) + '</b> <span class="muted"><code>' + esc(m) + '</code></span></td>' +
+            roles.map(r => {
+                const p = perms.find(x => x.role_key === r.role_key && x.module_key === m);
+                if (!p || (!p.can_read && !p.can_write && !p.can_audit)) return '<td><span class="perm-no">—</span></td>';
+                return '<td>' + mark(p.can_read, '读') + ' ' + mark(p.can_write, '写') + ' ' + mark(p.can_audit, '审') + '</td>';
+            }).join('') + '</tr>').join('') + '</table>';
+
+    $('group-list').innerHTML = groups.length === 0 ? '<div class="empty">暂无分组</div>' :
+        '<table><tr><th>分组名称</th><th>说明</th><th>成员数</th></tr>' +
+        groups.map(g => '<tr><td>' + esc(g.group_name) + '</td><td class="muted">' + esc(g.description || '—') + '</td><td>' + admins.filter(a => String(a.group_id) === String(g.id)).length + '</td></tr>').join('') + '</table>';
+}
+
+/* ================= 积分记录 ================= */
+// 接收方式切换
+$('award-type').addEventListener('change', () => {
+    const t = $('award-type').value;
+    $('award-community-wrap').classList.toggle('hidden', t !== 'room');
+    $('award-value-label').textContent = t === 'email' ? '居民邮箱' : (t === 'phone' ? '居民手机号' : '房号');
+    $('award-value').placeholder = t === 'email' ? 'name@example.com' : (t === 'phone' ? '已认证手机号' : '如：2 栋 301');
+    $('award-error').textContent = '';
+});
+
+$('btn-award').addEventListener('click', async () => {
+    const type = $('award-type').value;
+    const amount = Math.floor(Number($('award-amount').value));
+    let toValue = $('award-value').value.trim();
+    if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toValue)) { $('award-error').textContent = '请输入正确的邮箱'; return; }
+    if (type === 'phone' && !/^1\d{10}$/.test(toValue)) { $('award-error').textContent = '请输入正确的 11 位手机号'; return; }
+    if (type === 'room') {
+        if (!toValue) { $('award-error').textContent = '请输入房号'; return; }
+        toValue = $('award-community').value + ROOM_SEPARATOR + toValue;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) { $('award-error').textContent = '请输入加分数量'; return; }
+    $('award-error').textContent = '';
+    $('btn-award').disabled = true;
+    // 通过已认证住户解析接收人（手机号/房号），解析不到进入「待领取」
+    let toOwner = null;
+    if (type === 'phone' || type === 'room') {
+        const q = cloud.database.from('residents').select('owner_id').eq('status', '已认证').limit(1);
+        const resolved = type === 'phone'
+            ? await q.eq('phone', toValue)
+            : await q.eq('community', toValue.split(ROOM_SEPARATOR)[0]).eq('room', toValue.split(ROOM_SEPARATOR)[1]);
+        if (!resolved.error && Array.isArray(resolved.data) && resolved.data.length > 0) {
+            toOwner = resolved.data[0].owner_id;
+        }
+    }
+    const r = await cloud.database.from('transfers').insert({
+        from_name: '工作人员', to_type: type, to_value: toValue, to_owner: toOwner,
+        amount: amount, note: '活动加分：' + (($('award-note').value || '').trim() || '活动参与奖励'), status: '待领取',
+    }).select('id');
+    $('btn-award').disabled = false;
+    if (r.error) { $('award-error').textContent = errMsg(r.error, '加分失败，请重试'); return; }
+    $('award-result').textContent = '已创建加分单 +' + amount + ' 分（居民打开「积分中心」自动入账）';
+    $('award-value').value = ''; $('award-amount').value = ''; $('award-note').value = '';
+});
+
+// 兑换核销
+$('redeem-code').addEventListener('input', e => {
+    // 归一化：大写 + 去掉非字母数字 + 截断 8 位（兼容历史 6 位数字码）
+    e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8);
+});
+$('btn-redeem-lookup').addEventListener('click', async () => {
+    const code = $('redeem-code').value;
+    const box = $('redeem-match');
+    if (!/^[0-9A-Z]{8}$/.test(code) && !/^[0-9]{6}$/.test(code)) { box.innerHTML = '<div class="error-text">请输入 8 位兑换码（数字+字母）</div>'; return; }
+    box.innerHTML = '<div class="loading">查找中…</div>';
+    const r = await cloud.database.from('redemptions').select('id,owner_name,goods_name,points_cost,donated,status,created_at').eq('redeem_code', code).order('created_at', { ascending: false }).limit(1);
+    if (r.error) { box.innerHTML = '<div class="error-text">' + errMsg(r.error, '查找失败') + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { box.innerHTML = '<div class="empty">没有找到该兑换码，请核对后重试</div>'; return; }
+    const row = rows[0];
+    window.__redeemMatch = row;
+    box.innerHTML = '<table><tr><th>住户</th><th>商品</th><th>积分</th><th>类型</th><th>状态</th><th>操作</th></tr><tr>' +
+        '<td>' + esc(row.owner_name || '—') + '</td><td>' + esc(row.goods_name) + '</td><td>' + row.points_cost + '</td>' +
+        '<td>' + (row.donated ? '捐赠' : '自领') + '</td><td>' + badge(row.status || '待核销') + '</td><td>' +
+        (row.status === '待核销' ? '<button class="btn btn-sm btn-primary" onclick="confirmRedeem()">确认核销</button>' : '<span class="muted">无需操作</span>') +
+        '</td></tr></table>';
+});
+async function confirmRedeem() {
+    const row = window.__redeemMatch;
+    if (!row || row.status !== '待核销') return;
+    const u = await cloud.database.from('redemptions')
+        .update({ status: '已核销', verified_at: new Date().toISOString(), verified_by: (currentUser && currentUser.email) || '管理员' })
+        .eq('id', row.id).eq('redeem_code', $('redeem-code').value).eq('status', '待核销')
+        .select('id,status');
+    if (u.error || !Array.isArray(u.data) || u.data.length === 0) { toast('核销未成功（记录状态可能已变化）'); return; }
+    toast('已核销，可发放物品');
+    $('redeem-code').value = ''; $('redeem-match').innerHTML = '';
+    loadRecords();
+}
+
+// 兑换记录 + 排名
+let redemptionsCache = [];
+let leaderboardCache = [];
+async function loadRecords() {
+    $('redeem-list').innerHTML = '<div class="loading">加载中…</div>';
+    $('rank-list').innerHTML = '<div class="loading">加载中…</div>';
+    const [rd, pr, rs] = await Promise.all([
+        cloud.database.from('redemptions').select('id,owner_name,goods_name,points_cost,donated,status,created_at').order('created_at', { ascending: false }).limit(100),
+        cloud.database.from('points_records').select('owner_id,delta').limit(1000),
+        cloud.database.from('residents').select('owner_id,community,room,name,phone,status').eq('status', '已认证').limit(500),
+    ]);
+    if (rd.error) { $('redeem-list').innerHTML = '<div class="empty">加载失败：' + errMsg(rd.error) + '</div>'; return; }
+    const rows = Array.isArray(rd.data) ? rd.data : [];
+    redemptionsCache = rows;
+    $('redeem-list').innerHTML = rows.length === 0 ? '<div class="empty">暂无兑换记录</div>' :
+        '<div class="actions" style="margin-bottom:10px;"><button class="btn btn-sm btn-ghost" onclick="exportRedemptions()">导出 CSV</button></div>' +
+        '<table><tr><th>日期</th><th>住户</th><th>商品</th><th>积分</th><th>类型</th><th>核销状态</th></tr>' +
+        rows.map(row => '<tr><td class="muted">' + fmtDate(row.created_at) + '</td><td>' + esc(row.owner_name || '—') + '</td><td>' + esc(row.goods_name) + '</td><td>' + row.points_cost + '</td><td>' + (row.donated ? '捐赠' : '自领') + '</td><td>' + badge(row.status || '待核销') + '</td></tr>').join('') + '</table>';
+
+    // 家庭户排名：个人积分 → 按认证房号归户
+    if (pr.error || rs.error) { $('rank-list').innerHTML = '<div class="empty">排名加载失败</div>'; return; }
+    const pointsRows = Array.isArray(pr.data) ? pr.data : [];
+    const residentRows = Array.isArray(rs.data) ? rs.data : [];
+    const byOwner = {};
+    for (const row of pointsRows) {
+        const d = Number(row.delta);
+        if (Number.isFinite(d) && row.owner_id) byOwner[row.owner_id] = (byOwner[row.owner_id] || 0) + d;
+    }
+    const ownerHouse = {};
+    for (const row of residentRows) { if (row.owner_id) ownerHouse[row.owner_id] = row.community + ROOM_SEPARATOR + row.room; }
+    const houseTotals = {};
+    for (const uid of Object.keys(byOwner)) {
+        const house = ownerHouse[uid] || '个人·' + uid.slice(0, 8);
+        houseTotals[house] = (houseTotals[house] || 0) + byOwner[uid];
+    }
+    leaderboardCache = Object.keys(houseTotals).map(h => ({ house: h, total: houseTotals[h] })).sort((a, b) => b.total - a.total).slice(0, 20);
+    $('rank-list').innerHTML = leaderboardCache.length === 0 ? '<div class="empty">暂无积分数据</div>' :
+        '<div class="actions" style="margin-bottom:10px;"><button class="btn btn-sm btn-ghost" onclick="exportRanks()">导出 CSV</button></div>' +
+        '<table><tr><th>排名</th><th>家庭户</th><th>总积分</th></tr>' +
+        leaderboardCache.map((item, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(item.house.split(ROOM_SEPARATOR).join(' ')) + '</td><td><b>' + item.total + '</b> 分</td></tr>').join('') + '</table>';
+}
+function exportRedemptions() {
+    const lines = ['日期,住户,商品,积分,类型,核销状态'];
+    redemptionsCache.forEach(r => lines.push([fmtDate(r.created_at), r.owner_name || '—', r.goods_name, r.points_cost, r.donated ? '捐赠' : '自领', r.status || '待核销'].join(',')));
+    downloadCsv('兑换记录.csv', lines);
+}
+function exportRanks() {
+    const lines = ['排名,家庭户,总积分'];
+    leaderboardCache.forEach((r, i) => lines.push([(i + 1), r.house.split(ROOM_SEPARATOR).join(' '), r.total].join(',')));
+    downloadCsv('积分排名.csv', lines);
+}
+
+/* ================= 管理员审批 ================= */
+async function loadAdmins() {
+    $('admin-list').innerHTML = '<div class="loading">加载中…</div>';
+    const r = await cloud.database.from('admins').select('id,user_id,name,status,created_at,reviewed_at').order('created_at', { ascending: false }).limit(50);
+    if (r.error) { $('admin-list').innerHTML = '<div class="empty">加载失败：' + errMsg(r.error) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { $('admin-list').innerHTML = '<div class="empty">暂无认证申请</div>'; return; }
+    $('admin-list').innerHTML = '<table><tr><th>姓名</th><th>申请日期</th><th>状态</th><th>操作</th></tr>' +
+        rows.map(row => '<tr><td><b>' + esc(row.name || '工作人员') + '</b></td><td class="muted">' + fmtDate(row.created_at) + '</td><td>' + badge(row.status || '待审核') + '</td>' +
+        '<td><div class="actions">' + (row.status === '待审核' ?
+            '<button class="btn btn-sm btn-primary" onclick="reviewAdmin(' + row.id + ',\'已通过\')">通过</button><button class="btn btn-sm btn-danger" onclick="reviewAdmin(' + row.id + ',\'已驳回\')">驳回</button>' : '<span class="muted">' + fmtDate(row.reviewed_at) + '</span>') +
+        '</div></td></tr>').join('') + '</table>';
+}
+async function reviewAdmin(id, status) {
+    const u = await cloud.database.from('admins').update({ status: status, reviewed_at: new Date().toISOString() }).eq('id', id).select('id,status');
+    if (u.error || !Array.isArray(u.data) || u.data.length === 0) { toast('操作未成功'); return; }
+    toast(status === '已通过' ? '已通过认证' : '已驳回');
+    loadAdmins();
+}
+
+/* ================= H9 数据整体导入导出（2026-12-17） ================= */
+const IO_TABLES = {
+    dictionaries:       { label: '字典管理', cols: ['dict_type','dict_key','dict_label','sort_order','active'] },
+    staff_roles:        { label: '角色', cols: ['role_key','label','description','sort_order','active'] },
+    admin_groups:       { label: '分组', cols: ['group_name','description'] },
+    staff_permissions:  { label: '权限矩阵', cols: ['role_key','module_key','can_read','can_write','can_audit'] },
+    household_ledger:   { label: '户籍台账', cols: ['card_date','unit','household_no','householder','householder_id_card','jurisdiction','community','operator','note'] },
+    population:         { label: '人口信息', cols: ['name','id_card','gender','birth_date','age','nation','education','marital','community','resident_group','insurance','population_status','info_source','contact','address','household_no'] },
+    migration_records:  { label: '迁入迁出', cols: ['direction','person_name','id_card','migrate_date','origin_address','reason','category','destination','community','operator'] },
+    admins:             { label: '管理员账号', cols: ['user_id','name','status','role','group_id'] }
+};
+const IO_BOOL_COLS = ['active','can_read','can_write','can_audit'];
+const IO_INT_COLS = ['sort_order','age','group_id','population_id'];
+
+(function initIo() {
+    const sel = $('io-table');
+    Object.keys(IO_TABLES).forEach(k => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = IO_TABLES[k].label + ' (' + k + ')';
+        sel.appendChild(o);
+    });
+    $('btn-io-export').addEventListener('click', exportIoTable);
+    $('btn-io-import').addEventListener('click', importIoCsv);
+    $('io-file').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        $('io-stat').textContent = f ? ('已选择：' + f.name + '（' + (f.size / 1024).toFixed(1) + ' KB）') : '尚未选择文件';
+    });
+})();
+
+function ioActor() { return String(currentUser && (currentUser.id || currentUser.email) || 'unknown'); }
+
+async function writeIoLog(action, table, count, detail) {
+    try {
+        await cloud.database.from('data_io_logs').insert({
+            actor_id: ioActor(), action: action, table_name: table,
+            row_count: count, detail: detail || ''
+        }).select('id');
+    } catch (e) {
+        // 审计写入失败不阻断主流程，但要在控制台留痕
+        console.warn('data_io_logs 写入失败', e);
+    }
+}
+
+function csvCell(v) {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function parseCsv(text) {
+    const rows = []; let row = []; let cell = ''; let inQ = false;
+    text = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+            if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+            else cell += c;
+        } else if (c === '"') inQ = true;
+        else if (c === ',') { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(x => x !== ''));
+}
+
+function readFileText(file) {
+    return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(new Error('文件读取失败'));
+        fr.readAsText(file, 'UTF-8');
+    });
+}
+
+async function exportIoTable() {
+    const key = $('io-table').value, cfg = IO_TABLES[key];
+    $('io-error').textContent = '';
+    const r = await cloud.database.from(key).select(cfg.cols.join(',')).limit(1000);
+    if (r.error) { $('io-error').textContent = '导出失败：' + withOriginHint(errMsg(r.error, '未知错误')); return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    const lines = [cfg.cols.join(',')].concat(rows.map(x => cfg.cols.map(c => csvCell(x[c])).join(',')));
+    downloadCsv(key + '-' + fmtDate(new Date().toISOString()) + '.csv', lines);
+    await writeIoLog('导出', key, rows.length, 'CSV 导出（单次上限 1000 行）');
+    toast('已导出 ' + rows.length + ' 条');
+    loadIoLogs();
+}
+
+async function importIoCsv() {
+    $('io-error').textContent = '';
+    const input = $('io-file');
+    const file = input.files && input.files[0];
+    if (!file) { $('io-error').textContent = '请先选择 CSV 文件'; return; }
+    const key = $('io-table').value, cfg = IO_TABLES[key];
+    let rows;
+    try { rows = parseCsv(await readFileText(file)); }
+    catch (e) { $('io-error').textContent = e.message; return; }
+    if (rows.length < 2) { $('io-error').textContent = 'CSV 无有效数据行（表头 + 至少 1 行）'; return; }
+    const headers = rows[0].map(h => h.trim());
+    const usable = headers.filter(h => cfg.cols.indexOf(h) >= 0);
+    if (usable.length === 0) { $('io-error').textContent = '表头列名与所选表不匹配，请先导出一份模板核对'; return; }
+    const body = rows.slice(1).map(arr => {
+        const o = {};
+        usable.forEach(h => {
+            const v = (arr[headers.indexOf(h)] || '').trim();
+            if (v === '') return;
+            if (IO_BOOL_COLS.indexOf(h) >= 0) o[h] = (v === 'true' || v === '1' || v === '是');
+            else if (IO_INT_COLS.indexOf(h) >= 0) o[h] = Number(v) || 0;
+            else o[h] = v;
+        });
+        return o;
+    }).filter(o => Object.keys(o).length > 0);
+    if (body.length === 0) { $('io-error').textContent = '没有可导入的非空行'; return; }
+    $('io-stat').textContent = '正在导入 ' + body.length + ' 行…';
+    let ok = 0, fail = 0;
+    for (let i = 0; i < body.length; i += 20) {
+        const batch = body.slice(i, i + 20);
+        const results = await Promise.all(batch.map(row =>
+            Promise.resolve(cloud.database.from(key).insert(row).select('id'))
+                .catch(e => ({ error: e }))));
+        results.forEach(x => { if (x && !x.error) ok++; else fail++; });
+    }
+    await writeIoLog('导入', key, ok, '成功 ' + ok + ' / 失败 ' + fail + ' / 文件 ' + file.name);
+    $('io-stat').textContent = '导入完成：成功 ' + ok + ' 条，失败 ' + fail + ' 条';
+    toast('导入完成：成功 ' + ok + ' 条');
+    loadIoLogs();
+}
+
+async function loadIoLogs() {
+    const box = $('io-log-list');
+    if (!box) return;
+    box.innerHTML = '<div class="loading">加载中…</div>';
+    const r = await cloud.database.from('data_io_logs')
+        .select('id,actor_id,action,table_name,row_count,detail,created_at')
+        .order('created_at', { ascending: false }).limit(30);
+    if (r.error) { box.innerHTML = '<div class="empty">加载失败：' + withOriginHint(errMsg(r.error, '未知错误')) + '</div>'; return; }
+    const rows = Array.isArray(r.data) ? r.data : [];
+    if (rows.length === 0) { box.innerHTML = '<div class="empty">暂无导入导出记录</div>'; return; }
+    box.innerHTML = '<table><tr><th>时间</th><th>操作</th><th>数据表</th><th>行数</th><th>操作人</th><th>说明</th></tr>' +
+        rows.map(x => '<tr><td class="muted">' + esc(fmtDateTime(x.created_at)) + '</td>' +
+            '<td><span class="badge ' + (x.action === '导出' ? 'b-done' : 'b-progress') + '">' + esc(x.action) + '</span></td>' +
+            '<td>' + esc(x.table_name) + '</td><td>' + (x.row_count || 0) + '</td>' +
+            '<td class="muted">' + esc(String(x.actor_id || '').slice(0, 18)) + '</td>' +
+            '<td class="muted">' + esc(x.detail || '') + '</td></tr>').join('') + '</table>';
+}
+</script>
+</body>
+</html>

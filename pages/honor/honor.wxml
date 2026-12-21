@@ -1,0 +1,62 @@
+<view class="page">
+    <view class="card intro-card">
+        <text class="section-title">积分红黑榜</text>
+        <text class="sub-title">村规民约履约行为积分制 · 公示</text>
+        <text class="tip-line">{{periodLabel}}：季度加分≥{{redPlus}} 或年度累计加分≥{{redYearPlus}} 列入红榜；季度扣分≥{{blackMinus}} 或年度扣分≥{{blackYearMinus}} 列入黑榜。门槛读自后台「积分规则」，按积分流水分季／分年核定，正式季度榜以公示为准。</text>
+        <text wx:if="{{approx}}" class="tip-warn">积分流水暂不可读，当前按累计积分相对基础分 {{baseScore}} 近似判定。</text>
+    </view>
+
+    <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+    <view wx:elif="{{loading}}" class="loading-text">加载中…</view>
+
+    <block wx:else>
+        <!-- 红榜 -->
+        <view class="card">
+            <view class="board-head">
+                <text class="board-title red-title">红榜 · 表彰激励</text>
+                <text class="board-count">{{redList.length}} 户</text>
+            </view>
+            <view wx:if="{{redList.length === 0}}" class="empty">本季度暂无达到红榜门槛的家庭户</view>
+            <view wx:for="{{redList}}" wx:key="house" class="board-item">
+                <text class="rank-badge red-rank">{{item.rank}}</text>
+                <view class="board-info">
+                    <text class="board-name">{{item.house}}</text>
+                    <text class="board-why">{{item.why}}</text>
+                </view>
+                <text class="board-score">{{item.total}} 分</text>
+            </view>
+        </view>
+
+        <!-- 黑榜 -->
+        <view class="card">
+            <view class="board-head">
+                <text class="board-title black-title">黑榜 · 约束惩戒</text>
+                <text class="board-count">{{blackList.length}} 户</text>
+            </view>
+            <view wx:if="{{blackList.length === 0}}" class="empty">本季度暂无达到黑榜门槛的家庭户</view>
+            <view wx:for="{{blackList}}" wx:key="house" class="board-item">
+                <text class="rank-badge black-rank">{{item.rank}}</text>
+                <view class="board-info">
+                    <text class="board-name">{{item.house}}</text>
+                    <text class="board-why">{{item.why}}</text>
+                </view>
+                <text class="board-score">{{item.total}} 分</text>
+            </view>
+        </view>
+
+        <!-- 完整排名 -->
+        <view class="card">
+            <text class="section-title">家庭户积分排名</text>
+            <view wx:if="{{ranking.length === 0}}" class="empty">暂无积分数据</view>
+            <view wx:for="{{ranking}}" wx:key="house" class="board-item">
+                <text class="rank-badge">{{item.rank}}</text>
+                <text class="board-name">{{item.house}}</text>
+                <text class="board-score {{item.diff >= 0 ? 'diff-up' : 'diff-down'}}">{{item.total}} 分</text>
+            </view>
+        </view>
+    </block>
+
+    <view class="card">
+        <button class="btn-ghost" bindtap="goRules">查看加扣分对照清单 ›</button>
+    </view>
+</view>

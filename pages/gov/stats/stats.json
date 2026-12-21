@@ -1,0 +1,8 @@
+{
+    "navigationBarTitleText": "人口统计",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel",
+        "stat-card": "/components/stat-card/stat-card",
+        "bar-chart": "/components/bar-chart/bar-chart"
+    }
+}

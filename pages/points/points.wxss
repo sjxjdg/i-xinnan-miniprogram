@@ -1,0 +1,151 @@
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.stat-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.stat-num {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: #b7791f;
+}
+
+.stat-label {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    color: #6b7280;
+}
+
+.points-delta {
+    color: #b7791f;
+    font-weight: 700;
+}
+
+/* 快捷入口 */
+.quick-row {
+    display: flex;
+    gap: 20rpx;
+    margin-top: 20rpx;
+}
+
+.quick-btn {
+    flex: 1;
+    text-align: center;
+    padding: 18rpx 0;
+    border-radius: 16rpx;
+    background: #eef3ff;
+    color: #3b6ef5;
+    font-size: 26rpx;
+    font-weight: 600;
+}
+
+/* 积分转赠下拉选择框 */
+.picker-select {
+    position: relative;
+    padding-right: 60rpx;
+}
+
+.picker-select::after {
+    content: '';
+    position: absolute;
+    right: 24rpx;
+    top: 50%;
+    margin-top: -6rpx;
+    width: 0;
+    height: 0;
+    border-left: 10rpx solid transparent;
+    border-right: 10rpx solid transparent;
+    border-top: 12rpx solid #9aa4b5;
+}
+
+/* 积分明细 */
+.flow-in {
+    color: #e64340;
+}
+
+.flow-out {
+    color: #10aeff;
+}
+
+/* 我的兑换 */
+.redeem-badges {
+    display: flex;
+    gap: 12rpx;
+    align-items: center;
+}
+
+.redeem-code {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #3b6ef5;
+    letter-spacing: 2rpx;
+}
+
+/* 待领取凭据码汇总 */
+.pending-banner {
+    margin: 16rpx 0 8rpx;
+    padding: 20rpx 24rpx;
+    background: #fff7e6;
+    border-left: 6rpx solid #f0a030;
+    border-radius: 12rpx;
+}
+
+.pending-text {
+    font-size: 26rpx;
+    line-height: 1.6;
+    color: #8a6d3b;
+}
+
+/* 积分服务宫格（首页积分入口统一收拢至此）：4 列，首行 4 个、次行不足时自动居中 */
+.service-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0 -8rpx;
+}
+
+/* 等分格子：固定 1/4 宽，间距靠内层 padding 撑出，避免 gap+calc 在真机掉列 */
+.service-cell {
+    width: 25%;
+    box-sizing: border-box;
+    padding: 8rpx;
+}
+
+.service-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10rpx;
+    padding: 24rpx 4rpx 20rpx;
+    background: #f7f9ff;
+    border-radius: 16rpx;
+    min-height: 132rpx;
+    box-sizing: border-box;
+}
+
+/* 积分服务图标：与首页一致——淡蓝底 + 深蓝边框，图形留内边距不贴边 */
+.service-icon {
+    width: 88rpx;
+    height: 88rpx;
+    padding: 8rpx;
+    box-sizing: border-box;
+    background: #eef3ff;
+    border: 2rpx solid #2a5bd7;
+    border-radius: 22rpx;
+}
+
+.service-text {
+    font-size: 22rpx;
+    line-height: 1.2;
+    color: #4a5568;
+    text-align: center;
+    white-space: nowrap;
+}

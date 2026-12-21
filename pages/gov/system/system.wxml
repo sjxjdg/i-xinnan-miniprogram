@@ -1,0 +1,187 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card gate-card">
+                <text class="section-title">内部管理端</text>
+                <text class="tip-line">仅对已通过认证的管理员开放。请先在「工作人员端」提交管理员认证申请。</text>
+            </view>
+        </block>
+        <block wx:else>
+            <view wx:if="{{permState === 'denied'}}" class="card">
+                <text class="section-title">无访问权限</text>
+                <text class="tip-line">{{error}}</text>
+            </view>
+            <block wx:else>
+            <text class="tip-line role-tip">当前角色：{{staffRoleLabel}}（页签与写操作按「权限矩阵」授权）</text>
+            <view class="tabs-scroll">
+                <view class="tabs">
+                    <view wx:for="{{tabs}}" wx:key="key"
+                        class="tab {{activeTab === item.key ? 'tab-active' : ''}}"
+                        data-key="{{item.key}}" bindtap="switchTab">{{item.label}}</view>
+                </view>
+            </view>
+
+            <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+            <view wx:if="{{notice}}" class="notice-banner">{{notice}}</view>
+
+            <!-- H1 账号：角色与分组 -->
+            <block wx:if="{{activeTab === 'accounts'}}">
+                <view class="card">
+                    <text class="section-title">账号管理</text>
+                    <text class="sub-title">共 {{accounts.length}} 个账号；角色与分组可点「设置」调整。</text>
+                    <view wx:if="{{accounts.length === 0}}" class="empty">暂无账号</view>
+                    <view wx:for="{{accounts}}" wx:key="id" class="list-item">
+                        <view class="row-between">
+                            <text class="list-title">{{item.name}}</text>
+                            <text class="badge {{item.status === '已通过' ? 'badge-done' : 'badge-pending'}}">{{item.status}}</text>
+                        </view>
+                        <text class="list-desc">角色：{{item.roleLabel}}　分组：{{item.groupName}}</text>
+                        <view class="list-meta">
+                            <text>加入 {{item.created}}</text>
+                            <text class="mini-link" data-id="{{item.id}}" bindtap="openAccountEditor">设置</text>
+                        </view>
+                    </view>
+                </view>
+            </block>
+
+            <!-- H1 角色 -->
+            <block wx:if="{{activeTab === 'roles'}}">
+                <view class="card">
+                    <text class="section-title">角色管理</text>
+                    <view wx:for="{{roles}}" wx:key="id" class="list-item">
+                        <text class="list-title">{{item.label}}</text>
+                        <text class="list-desc">标识 {{item.role_key}}　{{item.description}}</text>
+                    </view>
+                    <view wx:if="{{roles.length === 0}}" class="empty">暂无角色</view>
+                </view>
+                <view class="card">
+                    <text class="section-title">新增角色</text>
+                    <view class="form-item">
+                        <text class="form-label">角色标识（英文）</text>
+                        <input class="form-input" placeholder="如 auditor" value="{{newRoleKey}}" bindinput="onRoleKeyInput" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">角色名称</text>
+                        <input class="form-input" placeholder="如 审核员" value="{{newRoleLabel}}" bindinput="onRoleLabelInput" />
+                    </view>
+                    <button class="btn-primary" disabled="{{busy}}" bindtap="addRole">新增角色</button>
+                </view>
+            </block>
+
+            <!-- H1 分组 -->
+            <block wx:if="{{activeTab === 'groups'}}">
+                <view class="card">
+                    <text class="section-title">分组管理</text>
+                    <view wx:for="{{groups}}" wx:key="id" class="list-item">
+                        <text class="list-title">{{item.group_name}}</text>
+                        <text class="list-desc">{{item.description || '暂无说明'}}</text>
+                    </view>
+                    <view wx:if="{{groups.length === 0}}" class="empty">暂无分组</view>
+                </view>
+                <view class="card">
+                    <text class="section-title">新增分组</text>
+                    <view class="form-item">
+                        <text class="form-label">分组名称</text>
+                        <input class="form-input" placeholder="如 户籍办理组" value="{{newGroupName}}" bindinput="onGroupNameInput" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">说明</text>
+                        <input class="form-input" placeholder="可选" value="{{newGroupDesc}}" bindinput="onGroupDescInput" />
+                    </view>
+                    <button class="btn-primary" bindtap="addGroup">新增分组</button>
+                </view>
+            </block>
+
+            <!-- H1 权限矩阵 -->
+            <block wx:if="{{activeTab === 'permissions'}}">
+                <view class="card">
+                    <text class="section-title">权限矩阵</text>
+                    <text class="sub-title">点击「是 / 否」切换；角色 × 模块，读 / 写 / 审批三项。</text>
+                    <view class="form-item">
+                        <text class="form-label">查看角色</text>
+                        <picker mode="selector" range="{{roleOptions}}" value="{{permRoleIndex}}" bindchange="onPermRoleChange">
+                            <view class="picker-value">{{roleOptions[permRoleIndex] || '请选择'}}</view>
+                        </picker>
+                    </view>
+                    <view class="perm-head">
+                        <text class="perm-name">模块</text>
+                        <text class="perm-col">读</text>
+                        <text class="perm-col">写</text>
+                        <text class="perm-col">审批</text>
+                    </view>
+                    <view wx:for="{{permRows}}" wx:key="key" class="perm-head perm-row">
+                        <text class="perm-name">{{item.label}}</text>
+                        <text wx:if="{{item.id}}" class="perm-col perm-toggle {{item.can_read ? 'perm-on' : ''}}" data-id="{{item.id}}" data-field="can_read" bindtap="togglePermission">{{item.can_read ? '是' : '否'}}</text>
+                        <text wx:else class="perm-col perm-na">—</text>
+                        <text wx:if="{{item.id}}" class="perm-col perm-toggle {{item.can_write ? 'perm-on' : ''}}" data-id="{{item.id}}" data-field="can_write" bindtap="togglePermission">{{item.can_write ? '是' : '否'}}</text>
+                        <text wx:else class="perm-col perm-na">—</text>
+                        <text wx:if="{{item.id}}" class="perm-col perm-toggle {{item.can_audit ? 'perm-on' : ''}}" data-id="{{item.id}}" data-field="can_audit" bindtap="togglePermission">{{item.can_audit ? '是' : '否'}}</text>
+                        <text wx:else class="perm-col perm-na">—</text>
+                    </view>
+                </view>
+            </block>
+
+            <!-- H2 字典 -->
+            <block wx:if="{{activeTab === 'dictionaries'}}">
+                <view class="card">
+                    <text class="section-title">字典管理</text>
+                    <view class="form-item">
+                        <text class="form-label">字典类型</text>
+                        <picker mode="selector" range="{{dictTypes}}" value="{{dictTypeIndex}}" bindchange="onDictTypeChange">
+                            <view class="picker-value">{{dictTypes[dictTypeIndex]}}</view>
+                        </picker>
+                    </view>
+                    <view wx:for="{{dictItems}}" wx:key="id" class="list-item">
+                        <view class="row-between">
+                            <text class="list-title">{{item.dict_label}}</text>
+                            <text class="mini-link" data-id="{{item.id}}" bindtap="toggleDictItem">{{item.active === false ? '启用' : '停用'}}</text>
+                        </view>
+                        <text class="list-desc">排序 {{item.sort_order}}　状态：{{item.active === false ? '停用' : '启用'}}</text>
+                    </view>
+                    <view wx:if="{{dictItems.length === 0}}" class="empty">该类型暂无字典项</view>
+                </view>
+                <view class="card">
+                    <text class="section-title">新增字典项</text>
+                    <view class="form-item">
+                        <text class="form-label">名称（同时作为字典值）</text>
+                        <input class="form-input" placeholder="输入后点新增" value="{{newDictLabel}}" bindinput="onDictLabelInput" />
+                    </view>
+                    <button class="btn-primary" bindtap="addDictItem">新增字典项</button>
+                </view>
+            </block>
+
+            <!-- 账号设置弹层 -->
+            <view wx:if="{{editingAccount}}" class="mask" bindtap="closeAccountEditor">
+                <view class="sheet" catchtap="noop">
+                    <text class="section-title">设置 {{editingAccount.name}}</text>
+                    <view class="form-item">
+                        <text class="form-label">角色</text>
+                        <picker mode="selector" range="{{roleOptions}}" value="{{editingAccount.roleIndex}}" bindchange="onAccountRoleChange">
+                            <view class="picker-value">{{roleOptions[editingAccount.roleIndex] || '请选择'}}</view>
+                        </picker>
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">分组</text>
+                        <picker mode="selector" range="{{groupOptions}}" value="{{editingAccount.groupIndex}}" bindchange="onAccountGroupChange">
+                            <view class="picker-value">{{groupOptions[editingAccount.groupIndex] || '未分组'}}</view>
+                        </picker>
+                    </view>
+                    <view class="sheet-actions">
+                        <button class="btn-ghost" bindtap="closeAccountEditor">取消</button>
+                        <button class="btn-primary" disabled="{{busy}}" bindtap="saveAccount">保存</button>
+                    </view>
+                </view>
+            </view>
+            </block>
+        </block>
+    </block>
+</view>

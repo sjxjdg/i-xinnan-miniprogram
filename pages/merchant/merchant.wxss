@@ -1,0 +1,39 @@
+.status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.shop-name {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: #1f2329;
+}
+
+.status-tip {
+    margin-top: 20rpx;
+    padding: 18rpx 22rpx;
+    background: #eef3ff;
+    border-radius: 12rpx;
+    font-size: 24rpx;
+    color: #3b6ef5;
+    line-height: 1.6;
+}
+
+.status-tip.warn {
+    background: #fff1f0;
+    color: #c0392b;
+}
+
+.required {
+    color: #e63f39;
+}
+
+.picker-value {
+    padding: 18rpx 24rpx;
+    background: #f7f9fc;
+    border-radius: 12rpx;
+    font-size: 28rpx;
+    color: #1f2329;
+}

@@ -1,0 +1,88 @@
+.section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.section-tip {
+    font-size: 24rpx;
+    color: #8a94a6;
+}
+
+.space-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #eef1f6;
+}
+
+.space-row:last-child {
+    border-bottom: none;
+}
+
+.space-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6rpx;
+}
+
+.space-name {
+    font-size: 28rpx;
+    color: #2b3245;
+    font-weight: 600;
+}
+
+.space-note {
+    font-size: 22rpx;
+    color: #8a94a6;
+}
+
+.space-count {
+    text-align: right;
+}
+
+.space-free {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: #2ba471;
+}
+
+.space-full .space-free {
+    color: #e23c3c;
+}
+
+.space-total {
+    font-size: 22rpx;
+    color: #8a94a6;
+}
+
+.vehicle-row {
+    flex: 1;
+    margin-right: 16rpx;
+}
+
+.plate {
+    display: inline-block;
+    padding: 6rpx 18rpx;
+    background: #2b3245;
+    color: #ffd257;
+    border-radius: 8rpx;
+    font-size: 28rpx;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+    margin-bottom: 8rpx;
+}
+
+.card-sub {
+    margin-top: 24rpx;
+    padding-top: 20rpx;
+    border-top: 1rpx dashed #dfe5ee;
+}
+
+.sub-title {
+    display: block;
+    font-size: 26rpx;
+    color: #8a94a6;
+    margin-bottom: 12rpx;
+}

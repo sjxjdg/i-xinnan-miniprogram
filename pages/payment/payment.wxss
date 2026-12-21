@@ -1,0 +1,61 @@
+.pay-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pay-points {
+    font-size: 26rpx;
+    color: #b7791f;
+    background: #fff4e5;
+    padding: 6rpx 20rpx;
+    border-radius: 999rpx;
+}
+
+.bill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.bill-amount {
+    color: #e5484d;
+    font-weight: 700;
+    font-size: 32rpx;
+}
+
+.bill-actions {
+    margin-top: 20rpx;
+}
+
+.bill-pay-btn {
+    height: 72rpx;
+    line-height: 72rpx;
+    font-size: 28rpx;
+}
+
+/* 已认证房号快捷选块 */
+.room-quick {
+    margin-top: 20rpx;
+}
+
+.room-quick-label {
+    font-size: 24rpx;
+    color: #6b7280;
+}
+
+.room-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+    margin-top: 12rpx;
+}
+
+.room-chip {
+    font-size: 26rpx;
+    color: #1d4ed8;
+    background: #e8f0fe;
+    border: 1rpx solid #bcd0f7;
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+}

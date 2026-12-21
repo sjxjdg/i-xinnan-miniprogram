@@ -1,0 +1,58 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">登录后即可申请商户认证</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <!-- 已有申请：展示状态 -->
+        <view class="card" wx:if="{{myMerchant}}">
+            <text class="section-title">我的商户认证</text>
+            <view class="status-row">
+                <text class="shop-name">{{myMerchant.shopName}}</text>
+                <text class="badge {{statusClass}}">{{myMerchant.status}}</text>
+            </view>
+            <text class="list-meta">{{myMerchant.category}} ｜ 联系人 {{myMerchant.contact}} ｜ {{myMerchant.phone}}</text>
+            <text class="list-meta" wx:if="{{myMerchant.address}}">地址：{{myMerchant.address}}</text>
+            <text class="list-meta">提交于 {{myMerchant.date}}</text>
+            <text class="tip-line" wx:if="{{myMerchant.reviewerNote}}">审核备注：{{myMerchant.reviewerNote}}</text>
+            <view class="status-tip" wx:if="{{myMerchant.status === '待审核'}}">申请审核中，请耐心等待工作人员处理。</view>
+            <view class="status-tip" wx:elif="{{myMerchant.status === '已认证'}}">认证已通过，首页已为你切换为商户板块。</view>
+            <view class="status-tip warn" wx:elif="{{myMerchant.status === '已驳回'}}">认证未通过，可重新填写下方表单再次申请。</view>
+        </view>
+
+        <!-- 申请表单：无申请或被驳回时可提交 -->
+        <view class="card" wx:if="{{!myMerchant || myMerchant.status === '已驳回'}}">
+            <text class="section-title">{{myMerchant ? '重新申请认证' : '商户认证申请'}}</text>
+            <text class="tip-line">填写店铺真实信息，工作人员审核通过后即可解锁商户专属板块。</text>
+            <view class="form-item">
+                <text class="form-label">店铺名称 <text class="required">*</text></text>
+                <input class="form-input" placeholder="请输入营业执照上的店铺名称" value="{{shopName}}" bindinput="handleShopName" maxlength="40" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">经营类型</text>
+                <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+                    <view class="picker-value">{{categories[categoryIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">联系人 <text class="required">*</text></text>
+                <input class="form-input" placeholder="请输入负责人姓名" value="{{contact}}" bindinput="handleContact" maxlength="20" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">联系电话 <text class="required">*</text></text>
+                <input class="form-input" type="number" placeholder="11 位手机号" value="{{phone}}" bindinput="handlePhone" maxlength="11" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">店铺地址</text>
+                <input class="form-input" placeholder="选填，如：金地山湖城 1 栋 101" value="{{address}}" bindinput="handleAddress" maxlength="60" />
+            </view>
+            <view wx:if="{{formError}}" class="error-banner">{{formError}}</view>
+            <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="handleSubmit">提交认证申请</button>
+        </view>
+    </block>
+</view>

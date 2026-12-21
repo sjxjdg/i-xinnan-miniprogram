@@ -1,0 +1,210 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card"><text class="tip-line">仅对已通过认证的管理员开放。</text></view>
+        </block>
+        <block wx:else>
+            <!-- 板块头：额度 + 台账入口 -->
+            <view class="card leave-head-card">
+                <view class="comp-row">
+                    <view>
+                        <text class="section-title">请休假登记管理</text>
+                        <text class="tip-line leave-head-tip">我的可用补休：仅「已批准」加班计入，已批准调休扣减</text>
+                    </view>
+                    <text class="comp-num">{{compDaysText}} 天</text>
+                </view>
+                <view class="ledger-link" bindtap="goSummary">全员假期统计台账（累计已休 / 累计补休 / 剩余天数） ›</view>
+            </view>
+
+            <!-- G2 待我审批（分级审批：仅当前步骤且角色匹配的任务出现在这里） -->
+            <view wx:if="{{myTasks.length > 0}}" class="card task-card">
+                <view class="comp-row">
+                    <text class="section-title">待我审批</text>
+                    <text class="badge badge-pending">{{myTasks.length}} 项</text>
+                </view>
+                <view wx:for="{{myTasks}}" wx:key="taskId" class="list-item">
+                    <view class="leave-head">
+                        <text class="list-title">{{item.title}}</text>
+                        <text class="badge badge-pending">{{item.stepLabel}}</text>
+                    </view>
+                    <text class="list-desc">{{item.applicantName}}（{{item.applicantRoleLabel}}）· {{item.days}} 天 · {{item.summary}}</text>
+                    <text class="tip-line">{{item.stepText}} · 提交于 {{item.date}}</text>
+                    <view class="leave-actions">
+                        <button class="btn-primary leave-btn" size="mini" disabled="{{taskBusy}}" data-id="{{item.taskId}}" bindtap="approveTask">批准</button>
+                        <button class="btn-danger leave-btn" size="mini" disabled="{{taskBusy}}" data-id="{{item.taskId}}" bindtap="rejectTask">驳回</button>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 二级菜单 -->
+            <view class="seg-tabs">
+                <view class="seg-tab {{activeMenu === 'overtime' ? 'seg-active' : ''}}" data-menu="overtime" bindtap="switchMenu">加班登记</view>
+                <view class="seg-tab {{activeMenu === 'leave' ? 'seg-active' : ''}}" data-menu="leave" bindtap="switchMenu">休假申请</view>
+            </view>
+
+            <!-- ================= 加班登记 ================= -->
+            <block wx:if="{{activeMenu === 'overtime'}}">
+                <view class="card">
+                    <text class="section-title">登记加班</text>
+                    <text class="tip-line">加班提交后进入分级审批（办事员→分管领导；班子领导→书记），全部通过后方计入补休额度。当前身份：{{staffRoleLabel || '工作人员'}}。</text>
+                    <view class="form-item">
+                        <text class="form-label">加班人 <text class="required">*</text></text>
+                        <input class="form-input" placeholder="姓名" value="{{staffName}}" data-field="staffName" bindinput="onInput" maxlength="20" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">所属小区</text>
+                        <picker mode="selector" range="{{communities}}" value="{{communityIndex}}" bindchange="onCommunityChange">
+                            <view class="picker-value">{{communities[communityIndex]}}</view>
+                        </picker>
+                    </view>
+                    <view class="form-item date-row">
+                        <view class="date-col">
+                            <text class="form-label">加班日期</text>
+                            <picker mode="date" value="{{otDate}}" bindchange="onOtDateChange">
+                                <view class="picker-value">{{otDate}}</view>
+                            </picker>
+                        </view>
+                        <view class="date-col">
+                            <text class="form-label">加班天数</text>
+                            <picker mode="selector" range="{{otDays}}" value="{{otDaysIndex}}" bindchange="onOtDaysChange">
+                                <view class="picker-value">{{otDays[otDaysIndex]}} 天</view>
+                            </picker>
+                        </view>
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">加班说明</text>
+                        <textarea class="form-textarea" placeholder="如：周末保障社区活动" value="{{otReason}}" data-field="otReason" bindinput="onInput" maxlength="200" />
+                    </view>
+                    <button class="btn-primary" loading="{{otSubmitting}}" disabled="{{otSubmitting}}" bindtap="submitOvertime">提交加班登记</button>
+                </view>
+
+                <view class="card">
+                    <text class="section-title">加班记录</text>
+                    <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+                    <view wx:elif="{{error}}" class="error-banner">{{error}}</view>
+                    <view wx:elif="{{overtimes.length === 0}}" class="empty">暂无加班记录</view>
+                    <block wx:else>
+                        <view wx:for="{{overtimes}}" wx:key="id" class="list-item">
+                            <view class="leave-head">
+                                <text class="list-title">{{item.staffName}} · {{item.community}}</text>
+                                <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                            </view>
+                            <text class="list-desc">{{item.otDate}} ｜ {{item.days}} 天 ｜ {{item.reason || '无说明'}}</text>
+                            <text class="tip-line" wx:if="{{item.status === '已批准'}}">审批通过，已计入补休额度</text>
+                            <text class="tip-line" wx:if="{{item.status === '待审批'}}">{{item.progressText || '待审批'}}：尚未计入补休额度</text>
+                            <view wx:if="{{canAudit && item.status === '待审批'}}" class="leave-actions">
+                                <button class="btn-primary leave-btn" size="mini" data-id="{{item.id}}" bindtap="approveOvertime">批准</button>
+                                <button class="btn-danger leave-btn" size="mini" data-id="{{item.id}}" bindtap="rejectOvertime">驳回</button>
+                            </view>
+                            <text class="tip-line" wx:if="{{item.approverNote}}">审批备注：{{item.approverNote}}</text>
+                        </view>
+                    </block>
+                </view>
+            </block>
+
+            <!-- ================= 休假申请 ================= -->
+            <block wx:else>
+                <view class="card">
+                    <text class="section-title">休假申请</text>
+                    <text class="tip-line">区分「半天」（0.5 天，限当日上/下午）与「超过半天」（按起止日期含首尾计整天）。提交后进入分级审批：办事员半天→分管领导；超半天→分管领导→书记逐级；班子领导→书记。</text>
+                    <view class="form-item">
+                        <text class="form-label">请假人 <text class="required">*</text></text>
+                        <input class="form-input" placeholder="姓名" value="{{staffName}}" data-field="staffName" bindinput="onInput" maxlength="20" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">所属小区</text>
+                        <picker mode="selector" range="{{communities}}" value="{{communityIndex}}" bindchange="onCommunityChange">
+                            <view class="picker-value">{{communities[communityIndex]}}</view>
+                        </picker>
+                    </view>
+                    <view class="form-item date-row">
+                        <view class="date-col">
+                            <text class="form-label">请假类型</text>
+                            <picker mode="selector" range="{{leaveTypes}}" value="{{leaveTypeIndex}}" bindchange="onLeaveTypeChange">
+                                <view class="picker-value">{{leaveTypes[leaveTypeIndex]}}</view>
+                            </picker>
+                        </view>
+                        <view class="date-col">
+                            <text class="form-label">时长类型</text>
+                            <picker mode="selector" range="{{durationTypes}}" value="{{durationIndex}}" bindchange="onDurationChange">
+                                <view class="picker-value">{{durationTypes[durationIndex]}}</view>
+                            </picker>
+                        </view>
+                    </view>
+
+                    <!-- 半天：当日 + 时段 -->
+                    <view wx:if="{{durationTypes[durationIndex] === '半天'}}" class="form-item date-row">
+                        <view class="date-col">
+                            <text class="form-label">请假日期</text>
+                            <picker mode="date" value="{{leaveStart}}" start="{{minDate}}" bindchange="onLeaveStartChange">
+                                <view class="picker-value">{{leaveStart}}</view>
+                            </picker>
+                        </view>
+                        <view class="date-col">
+                            <text class="form-label">半天时段</text>
+                            <picker mode="selector" range="{{startPeriods}}" value="{{startPeriodIndex}}" bindchange="onPeriodChange">
+                                <view class="picker-value">{{startPeriods[startPeriodIndex]}}</view>
+                            </picker>
+                        </view>
+                    </view>
+                    <!-- 超半天：起止日期 -->
+                    <view wx:else class="form-item date-row">
+                        <view class="date-col">
+                            <text class="form-label">开始日期</text>
+                            <picker mode="date" value="{{leaveStart}}" start="{{minDate}}" bindchange="onLeaveStartChange">
+                                <view class="picker-value">{{leaveStart}}</view>
+                            </picker>
+                        </view>
+                        <view class="date-col">
+                            <text class="form-label">结束日期</text>
+                            <picker mode="date" value="{{leaveEnd}}" start="{{leaveStart}}" bindchange="onLeaveEndChange">
+                                <view class="picker-value">{{leaveEnd}}</view>
+                            </picker>
+                        </view>
+                    </view>
+
+                    <view class="form-item">
+                        <text class="form-label">本次休假共 {{leaveDaysText}} 天<text wx:if="{{leaveTypes[leaveTypeIndex] === '调休'}}">（可用补休 {{compDaysText}} 天）</text></text>
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">事由</text>
+                        <textarea class="form-textarea" placeholder="简要说明请假原因" value="{{leaveReason}}" data-field="leaveReason" bindinput="onInput" maxlength="200" />
+                    </view>
+                    <view wx:if="{{leaveError}}" class="error-banner">{{leaveError}}</view>
+                    <button class="btn-primary" loading="{{leaveSubmitting}}" disabled="{{leaveSubmitting}}" bindtap="submitLeave">提交休假申请</button>
+                </view>
+
+                <view class="card">
+                    <text class="section-title">休假审批记录</text>
+                    <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+                    <view wx:elif="{{error}}" class="error-banner">{{error}}</view>
+                    <view wx:elif="{{leaves.length === 0}}" class="empty">暂无休假记录</view>
+                    <block wx:else>
+                        <view wx:for="{{leaves}}" wx:key="id" class="list-item">
+                            <view class="leave-head">
+                                <text class="list-title">【{{item.leaveType}}·{{item.durationType}}{{item.periodText}}】{{item.staffName}} · {{item.community}}</text>
+                                <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                            </view>
+                            <text class="list-desc">{{item.range}} ｜ {{item.days}} 天 ｜ {{item.reason || '无说明'}}</text>
+                            <text class="tip-line" wx:if="{{item.progressText}}">{{item.progressText}}</text>
+                            <view wx:if="{{canAudit && item.status === '待审批'}}" class="leave-actions">
+                                <button class="btn-primary leave-btn" size="mini" data-id="{{item.id}}" bindtap="approveLeave">批准</button>
+                                <button class="btn-danger leave-btn" size="mini" data-id="{{item.id}}" bindtap="rejectLeave">驳回</button>
+                            </view>
+                            <text class="tip-line" wx:if="{{item.approverNote}}">审批备注：{{item.approverNote}}</text>
+                        </view>
+                    </block>
+                </view>
+            </block>
+        </block>
+    </block>
+</view>

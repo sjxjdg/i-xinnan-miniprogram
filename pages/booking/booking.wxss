@@ -1,0 +1,10 @@
+.booking-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.booking-head .list-title {
+    flex: 1;
+    margin-right: 16rpx;
+}

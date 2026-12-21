@@ -1,0 +1,24 @@
+.success-card {
+    text-align: center;
+    padding: 48rpx 32rpx;
+}
+
+.success-icon {
+    font-size: 80rpx;
+}
+
+.success-title {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 36rpx;
+    font-weight: 700;
+}
+
+.success-actions {
+    margin-top: 32rpx;
+}
+
+.success-actions .btn-ghost,
+.success-actions .btn-primary {
+    margin-bottom: 20rpx;
+}

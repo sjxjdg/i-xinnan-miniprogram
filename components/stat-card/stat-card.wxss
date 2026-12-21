@@ -1,0 +1,53 @@
+.stat-card {
+    background: #ffffff;
+    border-radius: 24rpx;
+    padding: 26rpx 28rpx;
+    border-left: 8rpx solid #2a5bd7;
+    box-shadow: 0 4rpx 16rpx rgba(42, 91, 215, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 10rpx;
+    min-width: 0;
+}
+.stat-card.is-clickable {
+    opacity: 0.92;
+}
+.stat-label {
+    font-size: 24rpx;
+    color: #6b7280;
+}
+.stat-value-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8rpx;
+}
+.stat-value {
+    font-size: 48rpx;
+    font-weight: 700;
+    color: #1f2329;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.stat-unit {
+    font-size: 24rpx;
+    color: #6b7280;
+}
+.stat-sub {
+    font-size: 22rpx;
+    color: #8a94a6;
+}
+
+/* 色调只作用于左侧色条与数值颜色，保持浅底深字 */
+.tone-primary { border-left-color: #2a5bd7; }
+.tone-primary .stat-value { color: #2a5bd7; }
+.tone-success { border-left-color: #16a34a; }
+.tone-success .stat-value { color: #16a34a; }
+.tone-warn { border-left-color: #f0a030; }
+.tone-warn .stat-value { color: #b7791f; }
+.tone-danger { border-left-color: #e63f39; }
+.tone-danger .stat-value { color: #e63f39; }
+.tone-neutral { border-left-color: #c3cad8; }
+.tone-neutral .stat-value { color: #1f2329; }

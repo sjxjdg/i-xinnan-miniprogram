@@ -1,0 +1,107 @@
+.intro-card .section-title {
+    margin-bottom: 8rpx;
+}
+
+.pending-tip {
+    display: block;
+    margin-top: 14rpx;
+    padding: 14rpx 18rpx;
+    background: #fff4e5;
+    border-radius: 12rpx;
+    font-size: 25rpx;
+    color: #b7791f;
+    line-height: 1.6;
+}
+
+.credential-card {
+    background: linear-gradient(145deg, #3b6ef5, #5b8cff);
+    color: #ffffff;
+}
+
+.credential-card .cred-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.credential-card .cred-kind {
+    font-size: 26rpx;
+    opacity: 0.9;
+}
+
+.credential-card .cred-value {
+    display: block;
+    margin-top: 20rpx;
+    font-size: 38rpx;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+}
+
+.credential-card .cred-sub {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.cred-copy {
+    margin-top: 20rpx;
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    height: 64rpx;
+    line-height: 64rpx;
+    font-size: 26rpx;
+}
+
+.code-card {
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #eef0f4;
+}
+
+.code-card:last-child {
+    border-bottom: none;
+}
+
+.code-head {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.code-title {
+    margin-left: 14rpx;
+    font-size: 28rpx;
+    font-weight: 600;
+}
+
+.code-value-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8rpx;
+}
+
+.code-value {
+    font-size: 40rpx;
+    font-weight: 700;
+    letter-spacing: 6rpx;
+    color: #3b6ef5;
+}
+
+.code-muted {
+    color: #a8b1c0;
+    font-size: 28rpx;
+    letter-spacing: 0;
+}
+
+.code-copy {
+    font-size: 24rpx;
+    color: #3b6ef5;
+    padding: 8rpx 20rpx;
+    background: #e8efff;
+    border-radius: 10rpx;
+}
+
+.cred-sub {
+    display: block;
+    font-size: 23rpx;
+    color: #8a94a6;
+    line-height: 1.5;
+}

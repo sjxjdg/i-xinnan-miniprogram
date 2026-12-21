@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "系统管理",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

@@ -1,0 +1,59 @@
+<view class="page">
+    <!-- 积分栏 -->
+    <view class="points-bar">
+        <view>
+            <text class="points-num">{{points}}</text>
+            <text class="points-unit">当前积分</text>
+        </view>
+        <text class="points-tip" bindtap="goPointsCenter">积分中心 · 转赠 ›</text>
+    </view>
+
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">登录后可兑换商品并累计积分</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+
+    <!-- 分类筛选 -->
+    <scroll-view wx:if="{{categories.length > 1}}" scroll-x class="category-bar">
+        <view
+            wx:for="{{categories}}"
+            wx:key="*this"
+            class="category-chip {{activeCategory === item ? 'category-active' : ''}}"
+            data-category="{{item}}"
+            bindtap="handleCategory"
+        >{{item}}</view>
+    </scroll-view>
+
+    <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+    <view wx:elif="{{error}}">
+        <view class="error-banner">{{error}}</view>
+        <view class="btn-ghost" bindtap="loadGoods">重新加载</view>
+    </view>
+    <view wx:elif="{{filteredGoods.length === 0}}" class="empty">该分类暂无商品</view>
+
+    <view wx:else class="goods-list">
+        <view wx:for="{{filteredGoods}}" wx:key="id" class="card goods-card">
+            <view class="goods-row">
+                <view class="goods-icon">{{item.emoji}}</view>
+                <view class="goods-body">
+                    <text class="list-title">{{item.name}}</text>
+                    <text class="list-desc" wx:if="{{item.description}}">{{item.description}}</text>
+                    <text class="goods-cost">{{item.pointsCost}} 积分</text>
+                </view>
+                <button
+                    class="btn-primary redeem-btn"
+                    size="mini"
+                    loading="{{redeemingId === item.id}}"
+                    disabled="{{!!redeemingId}}"
+                    data-id="{{item.id}}"
+                    bindtap="handleRedeem"
+                >兑换</button>
+            </view>
+        </view>
+    </view>
+</view>

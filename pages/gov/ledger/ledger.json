@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "户籍台账",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

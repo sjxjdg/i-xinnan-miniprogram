@@ -1,0 +1,51 @@
+<view class="login">
+    <text class="login-title">登录</text>
+    <text class="login-desc">选择登录方式：微信一键登录（自动注册）或邮箱验证码。</text>
+
+    <button
+        class="login-wx-button"
+        loading="{{wxTrying}}"
+        disabled="{{wxTrying}}"
+        bindtap="onWxLoginTap"
+    >{{wxTrying ? '正在自动登录…' : '微信一键登录'}}</button>
+
+    <text class="login-error" wx:if="{{wxError}}">{{wxError}}</text>
+
+    <view class="login-divider">
+        <view class="login-divider-line"></view>
+        <text class="login-divider-text">或使用邮箱验证码</text>
+        <view class="login-divider-line"></view>
+    </view>
+
+    <block wx:if="{{showEmail}}">
+        <input
+            class="login-input"
+            type="text"
+            placeholder="邮箱"
+            placeholder-class="login-placeholder"
+            value="{{email}}"
+            bindinput="onEmailInput"
+        />
+
+        <view class="login-row">
+            <input
+                class="login-input login-code"
+                placeholder="验证码"
+                placeholder-class="login-placeholder"
+                value="{{code}}"
+                bindinput="onCodeInput"
+                bindconfirm="submit"
+            />
+            <view
+                class="login-send {{sending || countdown > 0 ? 'login-send-disabled' : ''}}"
+                bindtap="sendCode"
+            >{{countdown > 0 ? countdown + ' 秒后重发' : (sending ? '发送中' : '获取验证码')}}</view>
+        </view>
+
+        <button class="login-button" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">登录 / 注册</button>
+
+        <text class="login-tip" wx:if="{{tip}}">{{tip}}</text>
+        <text class="login-error" wx:if="{{error}}">{{error}}</text>
+    </block>
+    <view wx:else class="login-alt" bindtap="toggleEmail">展开邮箱验证码登录</view>
+</view>

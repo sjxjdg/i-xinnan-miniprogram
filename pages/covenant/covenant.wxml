@@ -1,0 +1,39 @@
+<view class="page">
+    <view class="card search-card">
+        <input class="form-input" placeholder="搜索篇章名称、要点或关联条款" value="{{keyword}}" bindinput="onInput" />
+        <text wx:if="{{keyword}}" class="clear-btn" bindtap="clearKeyword">清除</text>
+    </view>
+
+    <view class="card intro-card">
+        <text class="section-title">新南社区居民公约</text>
+        <text class="sub-title">20260812 版 · 共 12 篇</text>
+        <text class="tip-line">输入关键词可按篇检索；点击篇章查看条款要点与对应加扣分情形。以下为依据建设方案整理的条款式要点，正式条款原文以社区发布文本为准（待社区提供后逐篇替换）。</text>
+    </view>
+
+    <view wx:if="{{filteredChapters.length === 0}}" class="card empty">没有匹配的篇章，换个关键词试试</view>
+
+    <view wx:for="{{filteredChapters}}" wx:key="id" class="card chapter-card" data-id="{{item.id}}" bindtap="toggleChapter">
+        <view class="chapter-head">
+            <text class="chapter-no">{{item.id < 10 ? '0' + item.id : item.id}}</text>
+            <text class="chapter-title">{{item.title}}</text>
+            <text class="chapter-arrow {{expandedId === item.id ? 'arrow-open' : ''}}">›</text>
+        </view>
+        <view wx:if="{{expandedId === item.id}}" class="chapter-body">
+            <text class="chapter-points">{{item.points}}</text>
+            <view class="article-list">
+                <view wx:for="{{item.articles}}" wx:for-item="article" wx:for-index="idx" wx:key="*this" class="article-row">
+                    <text class="article-no">{{idx + 1}}</text>
+                    <text class="article-text">{{article}}</text>
+                </view>
+            </view>
+            <view class="clause-row">
+                <text class="clause-tag">积分关联</text>
+                <text class="clause-text">{{item.clauses}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="card">
+        <button class="btn-ghost" bindtap="goRules">查看三份行为清单（加扣分对照） ›</button>
+    </view>
+</view>

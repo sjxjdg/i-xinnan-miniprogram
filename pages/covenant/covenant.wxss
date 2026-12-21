@@ -1,0 +1,120 @@
+.search-card {
+    position: relative;
+    padding: 20rpx 24rpx;
+}
+
+.clear-btn {
+    position: absolute;
+    right: 40rpx;
+    top: 30rpx;
+    font-size: 24rpx;
+    color: #8a94a6;
+}
+
+.intro-card .section-title {
+    margin-bottom: 8rpx;
+}
+
+.chapter-card {
+    padding: 24rpx 28rpx;
+}
+
+.chapter-head {
+    display: flex;
+    align-items: center;
+}
+
+.chapter-no {
+    font-size: 24rpx;
+    color: #3b6ef5;
+    font-weight: 700;
+    margin-right: 20rpx;
+}
+
+.chapter-title {
+    flex: 1;
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.chapter-arrow {
+    font-size: 36rpx;
+    color: #a8b1c0;
+    transition: transform 0.2s ease;
+}
+
+.chapter-arrow.arrow-open {
+    transform: rotate(90deg);
+}
+
+.chapter-body {
+    margin-top: 18rpx;
+    padding-top: 18rpx;
+    border-top: 1rpx solid #eef0f4;
+}
+
+.chapter-points {
+    display: block;
+    font-size: 27rpx;
+    color: #3f4753;
+    line-height: 1.7;
+    margin-bottom: 16rpx;
+}
+
+.article-list {
+    margin-bottom: 16rpx;
+}
+
+.article-row {
+    display: flex;
+    padding: 10rpx 0;
+    border-bottom: 1rpx dashed #eef0f4;
+}
+
+.article-row:last-child {
+    border-bottom: none;
+}
+
+.article-no {
+    flex-shrink: 0;
+    width: 34rpx;
+    height: 34rpx;
+    line-height: 34rpx;
+    text-align: center;
+    border-radius: 50%;
+    background: #e8efff;
+    color: #3b6ef5;
+    font-size: 20rpx;
+    font-weight: 600;
+    margin-right: 14rpx;
+    margin-top: 4rpx;
+}
+
+.article-text {
+    flex: 1;
+    font-size: 25rpx;
+    color: #3f4753;
+    line-height: 1.7;
+}
+
+.clause-row {
+    display: flex;
+    background: #f0f4ff;
+    border-radius: 12rpx;
+    padding: 14rpx 16rpx;
+}
+
+.clause-tag {
+    flex-shrink: 0;
+    font-size: 22rpx;
+    color: #3b6ef5;
+    margin-right: 14rpx;
+    line-height: 1.6;
+}
+
+.clause-text {
+    flex: 1;
+    font-size: 24rpx;
+    color: #5b6472;
+    line-height: 1.6;
+}

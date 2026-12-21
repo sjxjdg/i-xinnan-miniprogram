@@ -1,0 +1,15 @@
+<view class="bar-chart">
+    <view wx:if="{{bars.length === 0}}" class="bar-empty">{{emptyText}}</view>
+    <view wx:for="{{bars}}" wx:key="label" class="bar-row">
+        <view class="bar-head">
+            <view class="bar-label-wrap">
+                <text wx:if="{{showRank}}" class="bar-rank">{{item.rank}}</text>
+                <text class="bar-label">{{item.label}}</text>
+            </view>
+            <text class="bar-value">{{item.valueText}}<text wx:if="{{item.percentText}}" class="bar-percent"> · {{item.percentText}}</text></text>
+        </view>
+        <view class="bar-track">
+            <view class="bar-fill" style="width:{{item.percent}}%;background:{{color}};"></view>
+        </view>
+    </view>
+</view>

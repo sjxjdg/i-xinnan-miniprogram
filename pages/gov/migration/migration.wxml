@@ -1,0 +1,101 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card"><text class="tip-line">仅对已通过认证的管理员开放。</text></view>
+        </block>
+        <block wx:else>
+            <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+            <view wx:if="{{notice}}" class="notice-banner">{{notice}}</view>
+
+            <view class="tabs">
+                <view class="tab {{direction === '迁入' ? 'tab-active' : ''}}" data-direction="迁入" bindtap="switchDirection">迁入管理</view>
+                <view class="tab {{direction === '迁出' ? 'tab-active' : ''}}" data-direction="迁出" bindtap="switchDirection">迁出管理</view>
+            </view>
+
+            <view class="card">
+                <view class="row-between">
+                    <text class="section-title">{{direction}}登记</text>
+                    <text class="mini-link" bindtap="openCreate">+ 登记</text>
+                </view>
+                <text class="tip-line">共 {{items.length}} 条{{direction}}记录；身份证号脱敏展示。</text>
+            </view>
+
+            <view wx:if="{{items.length === 0}}" class="card empty">暂无{{direction}}记录</view>
+
+            <view wx:for="{{items}}" wx:key="id" class="card">
+                <view class="row-between">
+                    <text class="list-title">{{item.personName}}</text>
+                    <text class="badge badge-progress">{{item.migrateDate}}</text>
+                </view>
+                <text class="list-desc">类别：{{item.category || '未填写'}}　小区：{{item.community || '未填写'}}</text>
+                <text wx:if="{{direction === '迁入'}}" class="list-desc">原住址：{{item.originAddress || '未填写'}}</text>
+                <text wx:if="{{direction === '迁出'}}" class="list-desc">迁出目的地：{{item.destination || '未填写'}}</text>
+                <text wx:if="{{item.reason}}" class="list-desc">原因：{{item.reason}}</text>
+                <text wx:if="{{item.idCardMasked}}" class="list-desc">证件：{{item.idCardMasked}}</text>
+                <view class="list-meta">
+                    <text>经办人 {{item.operator || '未填写'}}</text>
+                    <text class="mini-link mini-danger" data-id="{{item.id}}" bindtap="removeItem">删除</text>
+                </view>
+            </view>
+
+            <view wx:if="{{showForm}}" class="card">
+                <text class="section-title">新增{{direction}}登记</text>
+                <view class="form-item">
+                    <text class="form-label">人员姓名 <text class="required">*</text></text>
+                    <input class="form-input" placeholder="姓名" value="{{form.person_name}}" data-field="person_name" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">身份证号</text>
+                    <input class="form-input" placeholder="选填，列表脱敏" value="{{form.id_card}}" data-field="id_card" bindinput="onInput" maxlength="18" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">{{direction}}日期 <text class="required">*</text></text>
+                    <picker mode="date" value="{{form.migrate_date}}" bindchange="onDateChange">
+                        <view class="picker-value">{{form.migrate_date}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">{{direction}}类别</text>
+                    <picker mode="selector" range="{{categoryOptions}}" bindchange="onCategoryChange">
+                        <view class="picker-value {{form.category ? '' : 'placeholder'}}">{{form.category || '请选择'}}</view>
+                    </picker>
+                </view>
+                <view wx:if="{{direction === '迁入'}}" class="form-item">
+                    <text class="form-label">原住址</text>
+                    <input class="form-input" placeholder="迁入前住址" value="{{form.origin_address}}" data-field="origin_address" bindinput="onInput" />
+                </view>
+                <view wx:if="{{direction === '迁出'}}" class="form-item">
+                    <text class="form-label">迁出目的地</text>
+                    <input class="form-input" placeholder="迁往何处" value="{{form.destination}}" data-field="destination" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">原因</text>
+                    <input class="form-input" placeholder="选填" value="{{form.reason}}" data-field="reason" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">所属小区</text>
+                    <picker mode="selector" range="{{communityOptions}}" bindchange="onCommunityChange">
+                        <view class="picker-value {{form.community ? '' : 'placeholder'}}">{{form.community || '请选择'}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">经办人</text>
+                    <input class="form-input" placeholder="选填" value="{{form.operator}}" data-field="operator" bindinput="onInput" />
+                </view>
+                <view class="sheet-actions">
+                    <button class="btn-ghost" bindtap="closeForm">取消</button>
+                    <button class="btn-primary" disabled="{{busy}}" bindtap="submitForm">保存</button>
+                </view>
+            </view>
+        </block>
+    </block>
+</view>

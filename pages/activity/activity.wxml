@@ -1,0 +1,55 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">登录后可参加社区活动赢积分</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+
+    <block wx:else>
+        <view class="card">
+            <text class="section-title">怎么参加？</text>
+            <text class="tip-line">活动开始时，点「签到」扫描工作人员出示的签到二维码（或手动输入签到码）；活动结束时同样签退。签到 + 签退都完成才算完整参与，自动发放积分。</text>
+        </view>
+
+        <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+        <view wx:elif="{{error}}">
+            <view class="error-banner">{{error}}</view>
+            <view class="btn-ghost" bindtap="loadActivities">重新加载</view>
+        </view>
+        <view wx:elif="{{activities.length === 0}}" class="empty">暂无进行中的活动</view>
+
+        <block wx:else>
+        <view wx:for="{{activities}}" wx:key="id" class="card">
+            <view class="act-head">
+                <text class="list-title">{{item.title}}</text>
+                <text class="badge {{item.statusClass}}">{{item.status}}</text>
+            </view>
+            <view class="list-meta">
+                <text>完整参与奖励：+{{item.points}} 积分{{item.activityTimeText ? ' · 活动时间 ' + item.activityTimeText : ''}}</text>
+                <text class="badge {{item.completed ? 'badge-done' : (item.hasCheckin ? 'badge-progress' : 'badge-pending')}}">{{item.completed ? '已完整参与' : (item.hasCheckin ? '已签到' : '未签到')}}</text>
+            </view>
+            <!-- 报名信息 -->
+            <view wx:if="{{item.needSignup}}" class="list-meta">
+                <text>报名 {{item.signupCount}}{{item.maxEnrollment ? '/' + item.maxEnrollment : ''}} 人{{item.signupDeadlineText ? ' · 截止 ' + item.signupDeadlineText : ''}}</text>
+                <text class="badge {{item.hasSignup ? 'badge-done' : 'badge-pending'}}">{{item.hasSignup ? '已报名' : '未报名'}}</text>
+            </view>
+            <view wx:if="{{item.status === '进行中' && !item.completed}}" class="act-actions">
+                <!-- 报名优先：需报名且未报名时只显示报名按钮 -->
+                <block wx:if="{{item.needSignup && !item.hasSignup}}">
+                    <button wx:if="{{item.canSignup}}" class="btn-primary act-btn" size="mini" loading="{{actingId === item.id + 'signup'}}" disabled="{{!!actingId}}" data-id="{{item.id}}" bindtap="signup">立即报名</button>
+                    <button wx:else class="btn-ghost act-btn" size="mini" disabled>无法报名</button>
+                </block>
+                <block wx:else>
+                    <button wx:if="{{item.needSignup && item.hasSignup && !item.hasCheckin && !item.signupClosed}}" class="btn-ghost act-btn" size="mini" data-id="{{item.id}}" bindtap="cancelSignup">取消报名</button>
+                    <button wx:if="{{!item.hasCheckin}}" class="btn-primary act-btn" size="mini" loading="{{actingId === item.id + '签到'}}" disabled="{{!!actingId}}" data-id="{{item.id}}" data-type="签到" bindtap="handleSign">扫码签到</button>
+                    <button wx:if="{{item.hasCheckin && !item.hasCheckout}}" class="btn-primary act-btn" size="mini" loading="{{actingId === item.id + '签退'}}" disabled="{{!!actingId}}" data-id="{{item.id}}" data-type="签退" bindtap="handleSign">扫码签退</button>
+                </block>
+            </view>
+        </view>
+        </block>
+    </block>
+</view>

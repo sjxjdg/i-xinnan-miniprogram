@@ -1,0 +1,120 @@
+.tabs {
+    display: flex;
+    background: #ffffff;
+    border-radius: 24rpx;
+    padding: 8rpx;
+    margin-bottom: 24rpx;
+}
+
+.tab {
+    flex: 1;
+    height: 72rpx;
+    line-height: 72rpx;
+    text-align: center;
+    font-size: 28rpx;
+    color: #5b6472;
+    border-radius: 18rpx;
+}
+
+.tab-active {
+    background: #3b6ef5;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.complaint-head,
+.leave-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.complaint-head .list-title,
+.leave-head .list-title {
+    flex: 1;
+    margin-right: 16rpx;
+}
+
+.date-row {
+    display: flex;
+    gap: 20rpx;
+}
+
+.date-col {
+    flex: 1;
+}
+
+.leave-actions {
+    display: flex;
+    gap: 20rpx;
+    margin-top: 16rpx;
+}
+
+.leave-btn {
+    height: 60rpx;
+    line-height: 60rpx;
+    padding: 0 32rpx;
+}
+
+/* 管理后台入口 */
+.console-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.console-entry-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.console-entry-btn {
+    flex-shrink: 0;
+    margin-left: 16rpx;
+    height: 60rpx;
+    line-height: 60rpx;
+    padding: 0 28rpx;
+}
+
+/* 管理员认证门禁 */
+.gate-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16rpx;
+}
+
+.gate-status {
+    margin-top: 8rpx;
+    padding: 20rpx 24rpx;
+    background: #fff7e6;
+    border-left: 6rpx solid #f0a030;
+    border-radius: 12rpx;
+    font-size: 26rpx;
+    color: #8a6d3b;
+}
+
+/* 调休额度卡 */
+.comp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.comp-num {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: #3b6ef5;
+}
+
+/* 商城管理：搜索框 + 重名提示 */
+.goods-search {
+    margin-top: 16rpx;
+}
+
+.goods-dup-hint {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 24rpx;
+    color: #d46b08;
+}

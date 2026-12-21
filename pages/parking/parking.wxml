@@ -1,0 +1,119 @@
+<view class="page">
+    <login-panel wx:if="{{authState !== 'signed-in'}}" bind:signedin="onSignedIn" />
+
+    <block wx:elif="{{loading}}">
+        <view class="card"><text class="loading-text">加载中…</text></view>
+    </block>
+
+    <block wx:else>
+        <view wx:if="{{error}}" class="card">
+            <view class="error-banner">{{error}}</view>
+            <view class="btn-ghost" bindtap="loadAll">重新加载</view>
+        </view>
+
+        <!-- 车位余量 -->
+        <view class="card">
+            <view class="section-head">
+                <text class="section-title">车位余量</text>
+                <text class="section-tip">数据由物业更新</text>
+            </view>
+            <view wx:for="{{spaceRows}}" wx:key="id" class="space-row">
+                <view class="space-info">
+                    <text class="space-name">{{item.community}}</text>
+                    <text class="space-note">{{item.note}}</text>
+                </view>
+                <view class="space-count {{item.full ? 'space-full' : ''}}">
+                    <text class="space-free">{{item.free}}</text>
+                    <text class="space-total">/ {{item.total}} 位</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 我的车辆 -->
+        <view class="card">
+            <text class="section-title">我的车辆</text>
+            <view wx:if="{{vehicles.length === 0}}" class="empty">还没有登记车辆，先添加车牌吧</view>
+            <view wx:for="{{vehicles}}" wx:key="id" class="list-item">
+                <view class="vehicle-row">
+                    <text class="plate">{{item.plate}}</text>
+                    <text class="list-desc">{{item.community}} · 登记于 {{item.date}}</text>
+                </view>
+                <button class="btn-danger leave-btn" size="mini" data-id="{{item.id}}" bindtap="handleRemoveVehicle">删除</button>
+            </view>
+            <view class="form-item">
+                <text class="form-label">车牌号</text>
+                <input class="form-input" placeholder="如：粤S12345（新能源 8 位）" value="{{plateInput}}" bindinput="handlePlateInput" maxlength="8" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">所属小区</text>
+                <picker mode="selector" range="{{communities}}" value="{{vehicleCommunityIndex}}" bindchange="onVehicleCommunityChange">
+                    <view class="picker-value">{{communities[vehicleCommunityIndex]}}</view>
+                </picker>
+            </view>
+            <button class="btn-primary" loading="{{adding}}" disabled="{{adding}}" bindtap="handleAddVehicle">登记车辆</button>
+        </view>
+
+        <!-- 月卡服务 -->
+        <view class="card">
+            <text class="section-title">月卡申请</text>
+            <view class="form-item">
+                <text class="form-label">车辆</text>
+                <picker mode="selector" range="{{vehicles}}" value="{{cardPlateIndex}}" range-key="plate" bindchange="onCardPlateChange">
+                    <view class="picker-value">{{vehicles.length > 0 ? vehicles[cardPlateIndex].plate : '请先登记车辆'}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">时长</text>
+                <picker mode="selector" range="{{monthOptions}}" value="{{monthIndex}}" bindchange="onMonthChange">
+                    <view class="picker-value">{{monthOptions[monthIndex]}} 个月（¥{{cardPrice}}）</view>
+                </picker>
+            </view>
+            <text class="tip-line">月卡 ¥300/月；提交后由管理员审核，审核结果在下方列表查看。</text>
+            <button class="btn-primary" loading="{{cardSubmitting}}" disabled="{{cardSubmitting}}" bindtap="handleApplyCard">提交申请</button>
+            <view wx:if="{{cards.length > 0}}" class="card-sub">
+                <text class="sub-title">我的月卡</text>
+                <view wx:for="{{cards}}" wx:key="id" class="list-item">
+                    <view class="leave-head">
+                        <text class="list-title">{{item.plate}} · {{item.months}} 个月 · ¥{{item.amount}}</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                    <text class="tip-line" wx:if="{{item.note}}">审批备注：{{item.note}}</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 临时停车 -->
+        <view class="card">
+            <text class="section-title">临时停车</text>
+            <view class="form-item">
+                <text class="form-label">入场车辆</text>
+                <picker mode="selector" range="{{vehicles}}" value="{{entryPlateIndex}}" range-key="plate" bindchange="onEntryPlateChange">
+                    <view class="picker-value">{{vehicles.length > 0 ? vehicles[entryPlateIndex].plate : '请先登记车辆'}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">停车场</text>
+                <picker mode="selector" range="{{communities}}" value="{{entryCommunityIndex}}" bindchange="onEntryCommunityChange">
+                    <view class="picker-value">{{communities[entryCommunityIndex]}}</view>
+                </picker>
+            </view>
+            <button class="btn-primary" loading="{{entering}}" disabled="{{entering}}" bindtap="handleEntry">登记入场</button>
+            <text class="tip-line">费率 ¥5/小时（不足 1 小时按 1 小时），单次封顶 ¥40。</text>
+
+            <view wx:if="{{records.length > 0}}" class="card-sub">
+                <text class="sub-title">停车记录</text>
+                <view wx:for="{{records}}" wx:key="id" class="list-item">
+                    <view class="leave-head">
+                        <text class="list-title">{{item.plate}} · {{item.community}}</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                    <text class="list-desc">入场 {{item.entry}}<block wx:if="{{item.exit}}"> ｜ 出场 {{item.exit}}</block><block wx:if="{{item.hours}}"> ｜ {{item.hours}} 小时</block><block wx:if="{{item.amount}}"> ｜ ¥{{item.amount}}</block></text>
+                    <view class="leave-actions">
+                        <button wx:if="{{item.status === '停车中'}}" class="btn-primary leave-btn" size="mini" data-id="{{item.id}}" bindtap="handleExit">出场结算</button>
+                        <button wx:elif="{{item.status === '待支付'}}" class="btn-primary leave-btn" size="mini" loading="{{payingId === item.id}}" data-id="{{item.id}}" bindtap="handlePay">去支付</button>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </block>
+</view>

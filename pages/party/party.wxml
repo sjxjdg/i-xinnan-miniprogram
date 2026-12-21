@@ -1,0 +1,166 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card"><text class="tip-line">仅对已通过认证的管理员开放。</text></view>
+        </block>
+        <block wx:else>
+            <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+            <view wx:if="{{notice}}" class="notice-banner">{{notice}}</view>
+
+            <view class="card">
+                <text class="section-title">党建台账</text>
+                <text class="tip-line">亮点数量、基础信息清单与学习专栏由后台台账维护，前端读表展示（P5 大屏即以此数据源自动同步）。</text>
+            </view>
+
+            <view class="tabs">
+                <view class="tab {{tab === 'highlights' ? 'tab-active' : ''}}" data-tab="highlights" bindtap="switchTab">亮点数量</view>
+                <view class="tab {{tab === 'rosters' ? 'tab-active' : ''}}" data-tab="rosters" bindtap="switchTab">基础信息</view>
+                <view class="tab {{tab === 'learning' ? 'tab-active' : ''}}" data-tab="learning" bindtap="switchTab">学习专栏</view>
+            </view>
+
+            <!-- P2 党建亮点数量 -->
+            <block wx:if="{{tab === 'highlights'}}">
+                <view class="stat-row">
+                    <stat-card wx:for="{{highlights}}" wx:key="id" label="{{item.label}}" value="{{item.value}}" unit="{{item.unit}}" sub="{{item.period}} · {{item.description}}" tone="primary" />
+                </view>
+                <view wx:if="{{highlights.length === 0}}" class="card empty">暂无亮点指标</view>
+                <view wx:if="{{canWrite}}" class="card">
+                    <view class="row-between">
+                        <text class="sub-title">指标维护</text>
+                        <text class="mini-link" data-kind="highlights" bindtap="openForm">+ 新增指标</text>
+                    </view>
+                    <view wx:for="{{highlights}}" wx:key="id" class="list-meta">
+                        <text class="list-desc">{{item.label}}：{{item.value}} {{item.unit}}</text>
+                        <view class="row-actions">
+                            <text class="mini-link" data-kind="highlights" data-id="{{item.id}}" bindtap="openForm">编辑</text>
+                            <text class="mini-link mini-danger" data-kind="highlights" data-id="{{item.id}}" bindtap="removeItem">删除</text>
+                        </view>
+                    </view>
+                </view>
+            </block>
+
+            <!-- P3 基础信息清单 -->
+            <block wx:if="{{tab === 'rosters'}}">
+                <view class="card">
+                    <view class="row-between">
+                        <picker mode="selector" range="{{rosterCategories}}" value="{{rosterCategoryIndex}}" bindchange="onRosterCategory">
+                            <view class="picker-value">{{rosterCategories[rosterCategoryIndex]}} ▾</view>
+                        </picker>
+                        <text wx:if="{{canWrite}}" class="mini-link" data-kind="rosters" bindtap="openForm">+ 新增</text>
+                    </view>
+                    <text class="tip-line">驻点团队 / 支委兼职委员清单 / 双报到统计，共 {{filteredRosters.length}} 条。</text>
+                </view>
+                <view wx:if="{{filteredRosters.length === 0}}" class="card empty">暂无清单记录</view>
+                <view wx:for="{{filteredRosters}}" wx:key="id" class="card">
+                    <view class="row-between">
+                        <text class="list-title">{{item.name}}</text>
+                        <text class="badge badge-progress">{{item.category}}</text>
+                    </view>
+                    <text class="list-desc">职务/角色：{{item.role || '未填写'}}　单位：{{item.unit || '未填写'}}</text>
+                    <text wx:if="{{item.quantity !== ''}}" class="list-desc">数量：{{item.quantity}}</text>
+                    <text wx:if="{{item.note}}" class="list-desc">备注：{{item.note}}</text>
+                    <view wx:if="{{canWrite}}" class="list-meta">
+                        <text />
+                        <view class="row-actions">
+                            <text class="mini-link" data-kind="rosters" data-id="{{item.id}}" bindtap="openForm">编辑</text>
+                            <text class="mini-link mini-danger" data-kind="rosters" data-id="{{item.id}}" bindtap="removeItem">删除</text>
+                        </view>
+                    </view>
+                </view>
+            </block>
+
+            <!-- P4 党建学习专栏 -->
+            <block wx:if="{{tab === 'learning'}}">
+                <view class="card">
+                    <view class="row-between">
+                        <text class="sub-title">学习专栏 · 共 {{learning.length}} 篇</text>
+                        <text wx:if="{{canWrite}}" class="mini-link" data-kind="learning" bindtap="openForm">+ 新增</text>
+                    </view>
+                </view>
+                <view wx:if="{{learning.length === 0}}" class="card empty">暂无学习专栏内容</view>
+                <view wx:for="{{learning}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="toggleArticle">
+                    <view class="row-between">
+                        <text class="list-title">{{item.title}}</text>
+                        <text class="badge badge-done">{{item.status}}</text>
+                    </view>
+                    <text class="list-desc">{{item.category}}　{{item.publishedDate}}　{{item.publisher || '社区'}}</text>
+                    <text wx:if="{{item.summary}}" class="list-desc">{{item.summary}}</text>
+                    <view wx:if="{{expandedId === item.id}}" class="article-body">
+                        <text class="list-desc">{{item.content || '暂无正文'}}</text>
+                        <view wx:if="{{canWrite}}" class="row-actions">
+                            <text class="mini-link" data-kind="learning" data-id="{{item.id}}" catchtap="openForm">编辑</text>
+                            <text class="mini-link mini-danger" data-kind="learning" data-id="{{item.id}}" catchtap="removeItem">删除</text>
+                        </view>
+                    </view>
+                    <text wx:else class="mini-link">展开正文 ›</text>
+                </view>
+            </block>
+
+            <!-- 通用新建 / 编辑表单 -->
+            <view wx:if="{{showForm}}" class="card form-card">
+                <text class="section-title">{{editingId ? '编辑' : '新增'}}{{formKind === 'highlights' ? '亮点指标' : (formKind === 'rosters' ? '清单记录' : '学习专栏')}}</text>
+
+                <block wx:if="{{formKind === 'highlights'}}">
+                    <view class="form-item"><text class="form-label">指标名称 <text class="required">*</text></text>
+                        <input class="form-input" placeholder="如：一企一品牌" value="{{form.label}}" data-field="label" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">数量</text>
+                        <input class="form-input" type="number" value="{{form.value}}" data-field="value" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">单位</text>
+                        <input class="form-input" value="{{form.unit}}" data-field="unit" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">统计期</text>
+                        <input class="form-input" placeholder="如：2026" value="{{form.period}}" data-field="period" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">说明</text>
+                        <input class="form-input" value="{{form.description}}" data-field="description" bindinput="onInput" /></view>
+                </block>
+
+                <block wx:if="{{formKind === 'rosters'}}">
+                    <view class="form-item"><text class="form-label">类别 <text class="required">*</text></text>
+                        <input class="form-input" placeholder="驻点团队 / 支委兼职委员 / 双报到统计" value="{{form.category}}" data-field="category" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">名称 <text class="required">*</text></text>
+                        <input class="form-input" value="{{form.name}}" data-field="name" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">职务 / 角色</text>
+                        <input class="form-input" value="{{form.role}}" data-field="role" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">单位</text>
+                        <input class="form-input" value="{{form.unit}}" data-field="unit" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">数量（统计类）</text>
+                        <input class="form-input" type="number" value="{{form.quantity}}" data-field="quantity" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">备注</text>
+                        <input class="form-input" value="{{form.note}}" data-field="note" bindinput="onInput" /></view>
+                </block>
+
+                <block wx:if="{{formKind === 'learning'}}">
+                    <view class="form-item"><text class="form-label">标题 <text class="required">*</text></text>
+                        <input class="form-input" value="{{form.title}}" data-field="title" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">栏目</text>
+                        <input class="form-input" value="{{form.category}}" data-field="category" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">摘要</text>
+                        <textarea class="form-textarea" value="{{form.summary}}" data-field="summary" bindinput="onInput" maxlength="200" /></view>
+                    <view class="form-item"><text class="form-label">正文</text>
+                        <textarea class="form-textarea" value="{{form.content}}" data-field="content" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">发布单位</text>
+                        <input class="form-input" value="{{form.publisher}}" data-field="publisher" bindinput="onInput" /></view>
+                    <view class="form-item"><text class="form-label">发布日期</text>
+                        <picker mode="date" value="{{form.published_date}}" bindchange="onDateChange">
+                            <view class="picker-value">{{form.published_date}}</view>
+                        </picker></view>
+                    <view class="form-item"><text class="form-label">状态</text>
+                        <input class="form-input" value="{{form.status}}" data-field="status" bindinput="onInput" /></view>
+                </block>
+
+                <view class="sheet-actions">
+                    <button class="btn-ghost" bindtap="closeForm">取消</button>
+                    <button class="btn-primary" disabled="{{busy}}" bindtap="submitForm">保存</button>
+                </view>
+            </view>
+        </block>
+    </block>
+</view>

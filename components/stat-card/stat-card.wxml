@@ -1,0 +1,8 @@
+<view class="stat-card tone-{{tone}} {{clickable ? 'is-clickable' : ''}}" bindtap="onTap">
+    <text class="stat-label">{{label}}</text>
+    <view class="stat-value-row">
+        <text class="stat-value">{{value}}</text>
+        <text wx:if="{{unit}}" class="stat-unit">{{unit}}</text>
+    </view>
+    <text wx:if="{{sub}}" class="stat-sub">{{sub}}</text>
+</view>

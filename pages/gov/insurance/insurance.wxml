@@ -1,0 +1,100 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card"><text class="tip-line">仅对已通过认证的管理员开放。</text></view>
+        </block>
+        <block wx:else>
+            <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+            <view wx:if="{{notice}}" class="notice-banner">{{notice}}</view>
+
+            <view class="card">
+                <view class="row-between">
+                    <text class="section-title">保险台账</text>
+                    <text wx:if="{{canWrite}}" class="mini-link" bindtap="openCreate">+ 新建</text>
+                </view>
+                <input class="form-input" placeholder="搜索投保编号 / 险种 / 投保人 / 经办人" value="{{keyword}}" bindinput="onKeyword" />
+                <text class="tip-line">共 {{filtered.length}} 条；身份证号按前 6 后 4 脱敏展示。</text>
+            </view>
+
+            <view wx:if="{{filtered.length === 0}}" class="card empty">暂无保险台账记录</view>
+
+            <view wx:for="{{filtered}}" wx:key="id" class="card">
+                <view class="row-between">
+                    <text class="list-title">{{item.insuredName}}</text>
+                    <text class="badge badge-progress">{{item.insuranceType || '未分类'}}</text>
+                </view>
+                <text class="list-desc">投保编号：{{item.policyNo}}</text>
+                <text class="list-desc">起止时间：{{item.startDate}} ~ {{item.endDate || '长期'}}</text>
+                <text class="list-desc">小区：{{item.community || '未填写'}}　经办人：{{item.operator || '未填写'}}</text>
+                <text wx:if="{{item.idCardMasked}}" class="list-desc">证件号：{{item.idCardMasked}}</text>
+                <text wx:if="{{item.note}}" class="list-desc">备注：{{item.note}}</text>
+                <view wx:if="{{canWrite}}" class="list-meta">
+                    <text />
+                    <view class="row-actions">
+                        <text class="mini-link" data-id="{{item.id}}" bindtap="openEdit">编辑</text>
+                        <text class="mini-link mini-danger" data-id="{{item.id}}" bindtap="removeItem">删除</text>
+                    </view>
+                </view>
+            </view>
+
+            <view wx:if="{{showForm}}" class="card form-card">
+                <text class="section-title">{{editingId ? '编辑投保记录' : '新建投保记录'}}</text>
+                <view class="form-item">
+                    <text class="form-label">投保编号 <text class="required">*</text></text>
+                    <input class="form-input" placeholder="唯一，不可重复" value="{{form.policy_no}}" data-field="policy_no" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">险种</text>
+                    <input class="form-input" placeholder="如：城乡居民医保 / 意外险" value="{{form.insurance_type}}" data-field="insurance_type" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">投保人 <text class="required">*</text></text>
+                    <input class="form-input" placeholder="投保人姓名" value="{{form.insured_name}}" data-field="insured_name" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">身份证号</text>
+                    <input class="form-input" placeholder="仅管理员可见，列表脱敏" value="{{form.id_card}}" data-field="id_card" bindinput="onInput" maxlength="18" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">起始时间 <text class="required">*</text></text>
+                    <picker mode="date" value="{{form.start_date}}" data-field="start_date" bindchange="onDateChange">
+                        <view class="picker-value">{{form.start_date}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">终止时间</text>
+                    <picker mode="date" value="{{form.end_date}}" data-field="end_date" bindchange="onDateChange">
+                        <view class="picker-value {{form.end_date ? '' : 'placeholder'}}">{{form.end_date || '请选择（留空表示长期）'}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">所属小区</text>
+                    <picker mode="selector" range="{{communityOptions}}" bindchange="onCommunityChange">
+                        <view class="picker-value {{form.community ? '' : 'placeholder'}}">{{form.community || '请选择'}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">经办人</text>
+                    <input class="form-input" placeholder="选填" value="{{form.operator}}" data-field="operator" bindinput="onInput" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">备注</text>
+                    <textarea class="form-textarea" placeholder="选填" value="{{form.note}}" data-field="note" bindinput="onInput" maxlength="200" />
+                </view>
+                <view class="sheet-actions">
+                    <button class="btn-ghost" bindtap="closeForm">取消</button>
+                    <button class="btn-primary" disabled="{{busy}}" bindtap="submitForm">保存</button>
+                </view>
+            </view>
+        </block>
+    </block>
+</view>

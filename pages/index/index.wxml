@@ -1,0 +1,100 @@
+<view class="page">
+    <!-- 滚动公告栏 -->
+    <view wx:if="{{announcements.length > 0}}" class="notice-bar">
+        <text class="notice-tag">公告</text>
+        <view class="notice-track">
+            <view class="notice-scroll">
+                <text wx:for="{{announcements}}" wx:key="id" class="notice-item">{{item.text}}　　</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- 天气提醒（含小区切换下拉） -->
+    <view class="weather-card">
+        <view class="weather-top">
+            <view class="weather-city-wrap" bindtap="toggleCommunityMenu">
+                <text class="weather-city">{{communityShort}}</text>
+                <text class="weather-caret {{communityMenuOpen ? 'caret-open' : ''}}">▼</text>
+            </view>
+            <text class="weather-temp">{{weather.temp}}</text>
+        </view>
+
+        <!-- 小区切换下拉菜单 -->
+        <view wx:if="{{communityMenuOpen}}" class="community-menu">
+            <view
+                wx:for="{{communities}}"
+                wx:key="*this"
+                class="community-option {{index === communityIndex ? 'community-option-active' : ''}}"
+                data-index="{{index}}"
+                bindtap="pickCommunity"
+            >
+                <text>{{item}}</text>
+                <text wx:if="{{index === communityIndex}}" class="community-check">✓</text>
+            </view>
+            <text class="community-menu-tip">投诉、预约、缴费等业务将按所选小区提交</text>
+        </view>
+
+        <text class="weather-text">{{weather.date}} {{weather.text}}</text>
+        <text class="weather-tip">🌤 {{weather.tip}}</text>
+    </view>
+
+    <!-- 工作人员工作台：仅管理员可见，单独成块，不与居民服务混放 -->
+    <view wx:if="{{identity.isAdmin}}" class="card workbench-card">
+        <view class="workbench-head">
+            <text class="workbench-title">工作人员工作台</text>
+            <text class="workbench-badge">身份：{{identity.label}}</text>
+        </view>
+        <view class="workbench-body">
+            <view class="workbench-btn" bindtap="goStaff">
+                <image class="workbench-icon" src="/images/icons/staff.png" mode="aspectFit" />
+                <text>工作人员端</text>
+            </view>
+            <view class="workbench-btn" bindtap="goConsole">
+                <image class="workbench-icon" src="/images/icons/points.png" mode="aspectFit" />
+                <text>管理后台</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- 社区服务宫格：登录后按身份自动展示对应板块 -->
+    <view class="card">
+        <view class="feature-head">
+            <text class="section-title">社区服务</text>
+            <text class="identity-chip">{{identity.signedIn ? identity.label : '访客'}} · {{identity.desc}}</text>
+        </view>
+        <view class="grid">
+            <view
+                class="grid-item"
+                wx:for="{{features}}"
+                wx:key="key"
+                data-index="{{index}}"
+                bindtap="handleFeatureTap"
+            >
+                <image class="grid-icon" src="{{item.icon}}" mode="aspectFit" />
+                <text class="grid-text">{{item.text}}</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- 社区地图 -->
+    <view class="card map-card">
+        <view class="map-head">
+            <text class="section-title">社区地图</text>
+            <text class="map-sub">新南社区 · 辖区约 0.92 km²</text>
+        </view>
+        <map
+            class="community-map"
+            latitude="{{mapCenter.latitude}}"
+            longitude="{{mapCenter.longitude}}"
+            scale="{{mapScale}}"
+            markers="{{mapMarkers}}"
+            circles="{{mapCircles}}"
+            bindmarkertap="onMapMarkerTap"
+        ></map>
+        <view class="map-foot">
+            <text class="map-legend blue">◼ 新南社区党群服务中心</text>
+            <text class="map-legend red">◼ 小区/楼盘</text>
+            <text class="map-nav" bindtap="openNavigation">导航打开 ›</text>
+        </view>
+    </view>
+</view>

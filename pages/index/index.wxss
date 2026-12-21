@@ -1,0 +1,282 @@
+.page {
+    padding-bottom: 64rpx;
+}
+
+/* 滚动公告栏：横向无缝滚动 */
+.notice-bar {
+    display: flex;
+    align-items: center;
+    background: #fff8e8;
+    border: 1rpx solid #f2dfae;
+    border-radius: 16rpx;
+    padding: 14rpx 20rpx;
+    margin-bottom: 24rpx;
+    overflow: hidden;
+}
+
+.notice-tag {
+    flex-shrink: 0;
+    font-size: 22rpx;
+    color: #ffffff;
+    background: #e0a53c;
+    border-radius: 8rpx;
+    padding: 4rpx 12rpx;
+    margin-right: 16rpx;
+}
+
+.notice-track {
+    flex: 1;
+    overflow: hidden;
+}
+
+.notice-scroll {
+    display: inline-flex;
+    white-space: nowrap;
+    animation: notice-marquee 18s linear infinite;
+}
+
+.notice-item {
+    font-size: 26rpx;
+    color: #8a6116;
+}
+
+@keyframes notice-marquee {
+    0% {
+        transform: translateX(100%);
+    }
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+
+/* 天气提醒卡 */
+.weather-card {
+    position: relative;
+    background: linear-gradient(135deg, #3b6ef5, #5b8cff);
+    border-radius: 24rpx;
+    padding: 32rpx;
+    margin-bottom: 24rpx;
+    color: #ffffff;
+}
+
+.weather-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.weather-city-wrap {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    margin-right: 16rpx;
+}
+
+.weather-city {
+    font-size: 34rpx;
+    font-weight: 700;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.weather-caret {
+    margin-left: 12rpx;
+    font-size: 20rpx;
+    opacity: 0.85;
+    transition: transform 0.2s ease;
+    transform: rotate(0deg);
+}
+
+.weather-caret.caret-open {
+    transform: rotate(180deg);
+}
+
+/* 小区切换下拉菜单 */
+.community-menu {
+    position: absolute;
+    top: 88rpx;
+    left: 32rpx;
+    right: 32rpx;
+    z-index: 30;
+    background: #ffffff;
+    border-radius: 18rpx;
+    box-shadow: 0 12rpx 32rpx rgba(24, 40, 80, 0.18);
+    padding: 8rpx 0;
+}
+
+.community-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20rpx 28rpx;
+    font-size: 28rpx;
+    color: #1f2329;
+}
+
+.community-option-active {
+    color: #3b6ef5;
+    font-weight: 600;
+    background: #f0f4ff;
+}
+
+.community-check {
+    font-size: 26rpx;
+    color: #3b6ef5;
+}
+
+.community-menu-tip {
+    display: block;
+    padding: 16rpx 28rpx 12rpx;
+    font-size: 22rpx;
+    line-height: 1.5;
+    color: #a8b1c0;
+    border-top: 1rpx solid #eceff5;
+}
+
+.weather-temp {
+    font-size: 30rpx;
+    opacity: 0.9;
+}
+
+.weather-text {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 28rpx;
+    opacity: 0.9;
+}
+
+.weather-tip {
+    display: block;
+    margin-top: 20rpx;
+    font-size: 26rpx;
+    line-height: 1.6;
+    opacity: 0.95;
+}
+
+/* 身份标识（登录后自动判定，不再手动切换） */
+.feature-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16rpx;
+}
+
+.feature-head .section-title {
+    margin-bottom: 20rpx;
+}
+
+.identity-chip {
+    font-size: 22rpx;
+    color: #3b6ef5;
+    background: #eef3ff;
+    border-radius: 999rpx;
+    padding: 6rpx 18rpx;
+    max-width: 62%;
+    text-align: right;
+}
+
+/* 工作人员工作台（仅管理员可见） */
+.workbench-card {
+    background: linear-gradient(135deg, #1f2a44, #324266);
+    border-radius: 20rpx;
+}
+
+.workbench-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24rpx;
+}
+
+.workbench-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.workbench-badge {
+    font-size: 22rpx;
+    color: #cdd8f0;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999rpx;
+    padding: 6rpx 18rpx;
+}
+
+.workbench-body {
+    display: flex;
+    gap: 24rpx;
+}
+
+.workbench-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12rpx;
+    padding: 24rpx 0;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    color: #ffffff;
+}
+
+/* 工作台图标：与首页一致——淡蓝底 + 深蓝边框 */
+.workbench-icon {
+    width: 80rpx;
+    height: 80rpx;
+    padding: 8rpx;
+    box-sizing: border-box;
+    background: #eef3ff;
+    border: 2rpx solid #2a5bd7;
+    border-radius: 20rpx;
+}
+
+/* 社区地图 */
+.map-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16rpx;
+}
+
+.map-sub {
+    font-size: 24rpx;
+    color: #8a94a6;
+}
+
+.community-map {
+    width: 100%;
+    height: 440rpx;
+    border-radius: 16rpx;
+}
+
+.map-foot {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    margin-top: 16rpx;
+}
+
+.map-legend {
+    font-size: 24rpx;
+    color: #6b7280;
+}
+
+.map-legend.blue {
+    color: #3b6ef5;
+}
+
+.map-legend.red {
+    color: #e63f39;
+}
+
+.map-nav {
+    margin-left: auto;
+    font-size: 26rpx;
+    color: #3b6ef5;
+    font-weight: 600;
+}

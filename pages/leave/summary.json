@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "全员假期统计台账",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

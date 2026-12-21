@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "电子凭证卡包",
+  "usingComponents": {
+    "login-panel": "/components/login-panel/login-panel"
+  }
+}

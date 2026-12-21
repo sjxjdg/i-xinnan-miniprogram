@@ -1,0 +1,402 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+
+    <block wx:else>
+        <block wx:if="{{adminState === 'checking'}}">
+            <view class="loading-text">管理员身份校验中…</view>
+        </block>
+        <block wx:elif="{{adminState !== 'approved'}}">
+            <view class="card gate-card">
+                <text class="section-title">管理员认证</text>
+                <text class="tip-line">管理后台仅对已通过认证的管理员开放。请到「工作人员端」提交认证申请，由现任管理员审核通过后即可进入。</text>
+                <view wx:if="{{adminState === 'pending'}}" class="gate-status">认证审核中，请耐心等待。</view>
+            </view>
+        </block>
+        <block wx:else>
+        <scroll-view class="tabs" scroll-x>
+            <view class="tab {{activeTab === 'announcements' ? 'tab-active' : ''}}" data-tab="announcements" bindtap="switchTab">公告</view>
+            <view class="tab {{activeTab === 'activities' ? 'tab-active' : ''}}" data-tab="activities" bindtap="switchTab">活动</view>
+            <view class="tab {{activeTab === 'records' ? 'tab-active' : ''}}" data-tab="records" bindtap="switchTab">积分记录</view>
+            <view class="tab {{activeTab === 'parking' ? 'tab-active' : ''}}" data-tab="parking" bindtap="switchTab">停车</view>
+            <view class="tab {{activeTab === 'rules' ? 'tab-active' : ''}}" data-tab="rules" bindtap="switchTab">积分规则</view>
+            <view class="tab {{activeTab === 'admins' ? 'tab-active' : ''}}" data-tab="admins" bindtap="switchTab">管理员</view>
+            <view class="tab {{activeTab === 'gov' ? 'tab-active' : ''}}" data-tab="gov" bindtap="switchTab">内部管理</view>
+        </scroll-view>
+
+        <!-- 公告管理 -->
+        <block wx:if="{{activeTab === 'announcements'}}">
+            <view class="card">
+                <text class="section-title">推送消息</text>
+                <text class="tip-line">推送到住户端「消息中心」，按分类汇总展示。</text>
+                <view class="form-item">
+                    <text class="form-label">消息分类</text>
+                    <picker mode="selector" range="{{notifyCategories}}" value="{{notifyCategoryIndex}}" bindchange="onNotifyCategoryChange">
+                        <view class="picker-value">{{notifyCategories[notifyCategoryIndex]}}</view>
+                    </picker>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">标题</text>
+                    <input class="form-input" placeholder="如：第三季度积分公示" value="{{notifyTitle}}" bindinput="handleNotifyTitle" maxlength="40" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">内容</text>
+                    <textarea class="form-textarea" placeholder="消息详细内容（可选）" value="{{notifyContent}}" bindinput="handleNotifyContent" maxlength="200" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">跳转页面（可选）</text>
+                    <input class="form-input" placeholder="如：/pages/honor/honor" value="{{notifyLink}}" bindinput="handleNotifyLink" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">定向接收人（可选）</text>
+                    <input class="form-input" placeholder="留空=全员；填用户 openID 仅该用户可见" value="{{notifyRecipient}}" bindinput="handleNotifyRecipient" />
+                </view>
+                <button class="btn-primary" loading="{{notifying}}" disabled="{{notifying}}" bindtap="publishNotification">推送</button>
+            </view>
+            <view class="card">
+                <text class="section-title">发布公告</text>
+                <view class="form-item">
+                    <text class="form-label">标题</text>
+                    <input class="form-input" placeholder="如：本周六消防演练通知" value="{{annTitle}}" bindinput="handleAnnTitle" maxlength="40" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">内容</text>
+                    <textarea class="form-textarea" placeholder="公告详细内容（可选）" value="{{annContent}}" bindinput="handleAnnContent" maxlength="200" />
+                </view>
+                <button class="btn-primary" loading="{{publishing}}" disabled="{{publishing}}" bindtap="publishAnnouncement">发布到首页滚动公告栏</button>
+            </view>
+            <view class="card">
+                <text class="section-title">已发布公告</text>
+                <view wx:if="{{announcements.length === 0}}" class="empty">还没有公告</view>
+                <view wx:for="{{announcements}}" wx:key="id" class="list-item">
+                    <text class="list-title">{{item.title}}</text>
+                    <view class="list-meta">
+                        <text>{{item.date}}</text>
+                        <view class="ann-actions">
+                            <text class="badge {{item.active ? 'badge-progress' : 'badge-pending'}}" data-id="{{item.id}}" data-active="{{item.active}}" bindtap="toggleAnnouncement">{{item.active ? '展示中' : '已撤下'}}</text>
+                            <text class="ann-delete" data-id="{{item.id}}" bindtap="removeAnnouncement">删除</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </block>
+
+        <!-- 活动管理 -->
+        <block wx:if="{{activeTab === 'activities'}}">
+            <view class="card">
+                <text class="section-title">创建活动</text>
+                <view class="form-item">
+                    <text class="form-label">活动名称</text>
+                    <input class="form-input" placeholder="如：周六社区清洁日" value="{{actTitle}}" bindinput="handleActTitle" maxlength="30" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">完整参与奖励积分</text>
+                    <input class="form-input" type="number" placeholder="如：10" value="{{actPoints}}" bindinput="handleActPoints" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">活动时间（可选）</text>
+                    <view class="dt-row">
+                        <picker mode="date" value="{{actDate}}" bindchange="onActDateChange">
+                            <view class="picker-value">{{actDate || '选择日期'}}</view>
+                        </picker>
+                        <picker mode="time" value="{{actTime}}" bindchange="onActTimeChange">
+                            <view class="picker-value">{{actTime || '选择时间'}}</view>
+                        </picker>
+                    </view>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">报名人数上限（留空或 0 = 不限）</text>
+                    <input class="form-input" type="number" placeholder="如：30" value="{{actMax}}" bindinput="handleActMax" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">报名截止时间（填写后需报名才能签到）</text>
+                    <view class="dt-row">
+                        <picker mode="date" value="{{deadlineDate}}" bindchange="onDeadlineDateChange">
+                            <view class="picker-value">{{deadlineDate || '选择日期'}}</view>
+                        </picker>
+                        <picker mode="time" value="{{deadlineTime}}" bindchange="onDeadlineTimeChange">
+                            <view class="picker-value">{{deadlineTime || '选择时间'}}</view>
+                        </picker>
+                    </view>
+                </view>
+                <button class="btn-primary" loading="{{creating}}" disabled="{{creating}}" bindtap="createActivity">创建活动（自动生成签到/签退码）</button>
+            </view>
+            <view class="card">
+                <text class="section-title">活动列表</text>
+                <view wx:if="{{activities.length === 0}}" class="empty">还没有活动</view>
+                <view wx:for="{{activities}}" wx:key="id" class="list-item">
+                    <text class="list-title">{{item.title}}</text>
+                    <view class="list-meta">
+                        <text>签到 {{item.checkinCount}} 人 · 签退 {{item.checkoutCount}} 人 · 奖励 {{item.points}} 分</text>
+                        <text class="badge {{item.status === '已结束' ? 'badge-done' : 'badge-progress'}}">{{item.status}}</text>
+                    </view>
+                    <view class="list-meta" wx:if="{{item.activityTimeText || item.needSignup}}">
+                        <text wx:if="{{item.activityTimeText}}">活动时间 {{item.activityTimeText}}</text>
+                        <text wx:if="{{item.needSignup}}">报名 {{item.signupCount}}{{item.maxEnrollment ? '/' + item.maxEnrollment : ''}} 人{{item.signupDeadlineText ? ' · 截止 ' + item.signupDeadlineText : ''}}</text>
+                    </view>
+                    <view class="list-meta" wx:if="{{item.needSignup && item.signupNames}}">
+                        <text class="signup-names">已报名：{{item.signupNames}}</text>
+                    </view>
+                    <view class="list-meta">
+                        <text>签到码 {{item.checkinCode}} / 签退码 {{item.checkoutCode}}</text>
+                    </view>
+                    <view class="act-actions">
+                        <button class="btn-primary act-btn" size="mini" data-id="{{item.id}}" data-type="签到" bindtap="showQr">签到二维码</button>
+                        <button class="btn-primary act-btn" size="mini" data-id="{{item.id}}" data-type="签退" bindtap="showQr">签退二维码</button>
+                        <button wx:if="{{item.status === '进行中'}}" class="btn-ghost act-btn" size="mini" data-id="{{item.id}}" bindtap="endActivity">结束活动</button>
+                    </view>
+                </view>
+            </view>
+        </block>
+
+        <!-- 积分记录：加分 + 兑换核销 + 记录 -->
+        <block wx:if="{{activeTab === 'records'}}">
+            <view class="card">
+                <text class="section-title">手动加分（活动奖励等）</text>
+                <view class="form-item">
+                    <text class="form-label">接收方式</text>
+                    <picker mode="selector" range="{{awardTypes}}" value="{{awardTypeIndex}}" bindchange="onAwardTypeChange">
+                        <view class="picker-value">{{awardTypes[awardTypeIndex]}}</view>
+                    </picker>
+                </view>
+                <view class="form-item" wx:if="{{awardTypeIndex !== 2}}">
+                    <text class="form-label">{{awardTypeIndex === 0 ? '居民邮箱' : '居民手机号'}}</text>
+                    <input class="form-input" placeholder="{{awardTypeIndex === 0 ? 'name@example.com' : '已认证手机号'}}" value="{{awardValue}}" bindinput="handleAwardValue" />
+                </view>
+                <block wx:else>
+                    <view class="form-item">
+                        <text class="form-label">小区</text>
+                        <picker mode="selector" range="{{communities}}" value="{{awardCommunityIndex}}" bindchange="onAwardCommunityChange">
+                            <view class="picker-value">{{communities[awardCommunityIndex]}}</view>
+                        </picker>
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">房号</text>
+                        <input class="form-input" placeholder="如：2 栋 301" value="{{awardValue}}" bindinput="handleAwardValue" />
+                    </view>
+                </block>
+                <view class="form-item">
+                    <text class="form-label">加分数量</text>
+                    <input class="form-input" type="number" placeholder="正整数，如：10" value="{{awardAmount}}" bindinput="handleAwardAmount" />
+                </view>
+                <view class="form-item">
+                    <text class="form-label">事由</text>
+                    <input class="form-input" placeholder="如：参加清洁日活动" value="{{awardNote}}" bindinput="handleAwardNote" maxlength="30" />
+                </view>
+                <view wx:if="{{awardError}}" class="error-banner">{{awardError}}</view>
+                <button class="btn-primary" loading="{{awarding}}" disabled="{{awarding}}" bindtap="submitAward">确认加分</button>
+                <text class="award-result" wx:if="{{awardResult}}">{{awardResult}}</text>
+                <text class="tip-line">居民打开「积分中心」即自动入账；手机号/房号方式会自动匹配已认证住户。</text>
+            </view>
+
+            <view class="card">
+                <text class="section-title">兑换核销</text>
+                <text class="tip-line">让住户出示兑换码，输入后自动匹配兑换记录，无需逐条查找。</text>
+                <view class="form-item">
+                    <input class="form-input" type="text" maxlength="8" placeholder="输入 8 位兑换码（数字+字母）" value="{{redeemCodeInput}}" bindinput="handleRedeemCodeInput" bindconfirm="lookupRedeemCode" confirm-type="search" />
+                </view>
+                <button class="btn-primary" loading="{{redeemLooking}}" disabled="{{redeemLooking || !redeemCodeReady}}" bindtap="lookupRedeemCode">查找兑换记录</button>
+                <block wx:if="{{redeemSearched}}">
+                    <view wx:if="{{redeemMatch}}" class="match-card">
+                        <view class="list-meta">
+                            <text>{{redeemMatch.owner}}</text>
+                            <view class="ann-actions">
+                                <text class="badge {{redeemMatch.donated ? 'badge-progress' : 'badge-pending'}}">{{redeemMatch.donated ? '捐赠' : '自领'}}</text>
+                                <text class="badge {{redeemMatch.statusClass}}">{{redeemMatch.status}}</text>
+                            </view>
+                        </view>
+                        <text class="list-desc">{{redeemMatch.goods}}（{{redeemMatch.cost}} 积分）</text>
+                        <button wx:if="{{redeemMatch.status === '待核销'}}" class="btn-primary" loading="{{redeemVerifying}}" disabled="{{redeemVerifying}}" bindtap="confirmRedeemMatch">确认核销</button>
+                        <text wx:elif="{{redeemMatch.status === '已核销'}}" class="tip-line">此记录已核销过，无需重复操作。</text>
+                        <text wx:else class="tip-line">此记录为捐赠兑换，无需核销。</text>
+                    </view>
+                    <view wx:else class="empty">没有找到该兑换码，请核对后重试</view>
+                </block>
+            </view>
+            <view class="card">
+                <view class="rec-head">
+                    <text class="section-title">兑换记录</text>
+                    <text class="export-btn" bindtap="exportRedemptions">导出 CSV</text>
+                </view>
+                <view wx:if="{{loadingRecords}}" class="loading-text">加载中…</view>
+                <view wx:elif="{{redemptions.length === 0}}" class="empty">暂无兑换记录</view>
+                <block wx:else>
+                <view wx:for="{{redemptions}}" wx:key="id" class="list-item">
+                    <view class="list-meta">
+                        <text>{{item.date}} · {{item.owner}}</text>
+                        <view class="ann-actions">
+                            <text class="badge {{item.donated ? 'badge-progress' : 'badge-pending'}}">{{item.donated ? '捐赠' : '自领'}}</text>
+                            <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                        </view>
+                    </view>
+                    <text class="list-desc">{{item.goods}}（{{item.cost}} 积分）</text>
+                </view>
+                </block>
+            </view>
+            <view class="card">
+                <view class="rec-head">
+                    <text class="section-title">家庭户积分排名（前 20）</text>
+                    <text class="export-btn" bindtap="exportLeaderboard">导出 CSV</text>
+                </view>
+                <view wx:if="{{leaderboard.length === 0}}" class="empty">暂无积分数据</view>
+                <block wx:else>
+                <view wx:for="{{leaderboard}}" wx:key="rank" class="list-item">
+                    <view class="list-meta">
+                        <text>第 {{item.rank}} 名 · {{item.house}}</text>
+                        <text class="rank-total">{{item.total}} 分</text>
+                    </view>
+                </view>
+                </block>
+            </view>
+        </block>
+
+        <!-- 停车管理 -->
+        <block wx:if="{{activeTab === 'parking'}}">
+            <view class="card">
+                <text class="section-title">车位余量管理</text>
+                <text class="tip-line">修改「剩余车位」数字后离开输入框即自动保存，居民端实时可见。</text>
+                <view wx:for="{{parkingSpaces}}" wx:key="id" class="space-edit-row">
+                    <view class="space-edit-info">
+                        <text class="list-title">{{item.community}}</text>
+                        <text class="list-desc">共 {{item.total}} 位 ｜ 更新于 {{item.updated}}</text>
+                    </view>
+                    <view class="space-edit-input">
+                        <text class="list-desc">剩余</text>
+                        <input class="form-input space-input" type="number" value="{{item.free}}" data-id="{{item.id}}" bindblur="handleSpaceSave" />
+                        <text class="list-desc">位</text>
+                    </view>
+                </view>
+            </view>
+
+            <view class="card">
+                <text class="section-title">月卡审批</text>
+                <view wx:if="{{parkingCards.length === 0}}" class="empty">暂无月卡申请</view>
+                <view wx:for="{{parkingCards}}" wx:key="id" class="list-item">
+                    <view class="leave-head">
+                        <text class="list-title">{{item.plate}} · {{item.community}} · {{item.months}} 个月 · ¥{{item.amount}}</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                    <view wx:if="{{item.status === '待审核'}}" class="leave-actions">
+                        <button class="btn-primary leave-btn" size="mini" data-id="{{item.id}}" data-action="approve" bindtap="handleCardReview">通过</button>
+                        <button class="btn-danger leave-btn" size="mini" data-id="{{item.id}}" data-action="reject" bindtap="handleCardReview">驳回</button>
+                    </view>
+                    <text class="tip-line" wx:else>审核时间：{{item.reviewed}}</text>
+                </view>
+            </view>
+
+            <view class="card">
+                <text class="section-title">停车缴费记录</text>
+                <view wx:if="{{parkingRecords.length === 0}}" class="empty">暂无停车记录</view>
+                <view wx:for="{{parkingRecords}}" wx:key="id" class="list-item">
+                    <view class="leave-head">
+                        <text class="list-title">{{item.plate}} · {{item.community}}</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                    <text class="list-desc">{{item.range}}<block wx:if="{{item.hours}}"> ｜ {{item.hours}} 小时</block><block wx:if="{{item.amount}}"> ｜ ¥{{item.amount}}</block></text>
+                </view>
+            </view>
+        </block>
+
+        <!-- 积分规则配置 -->
+        <block wx:if="{{activeTab === 'rules'}}">
+            <view class="card">
+                <text class="section-title">积分规则配置</text>
+                <text class="tip-line">基础分、红黑榜门槛、兑换资格与有效期在此配置；修改后住户端「积分红黑榜」实时读取。具体赋分标准以居民代表会议表决为准。</text>
+                <view wx:if="{{configError}}" class="error-banner">{{configError}}</view>
+                <view wx:if="{{configLoading}}" class="loading-text">加载中…</view>
+            </view>
+            <view wx:for="{{pointConfigs}}" wx:key="id" class="card config-card">
+                <text class="list-title">{{item.label}}</text>
+                <text class="list-desc">{{item.description}}</text>
+                <view class="config-row">
+                    <input class="form-input config-input" value="{{item.value}}" data-id="{{item.id}}" bindinput="handleConfigValue" />
+                    <text class="config-unit">{{item.unit}}</text>
+                    <button class="btn-primary config-save" size="mini" data-id="{{item.id}}" bindtap="saveConfig">保存</button>
+                </view>
+            </view>
+        </block>
+
+        <!-- 管理员认证审批 -->
+        <block wx:if="{{activeTab === 'admins'}}">
+            <view class="card">
+                <text class="section-title">管理员认证审批</text>
+                <text class="tip-line">工作人员在「工作人员端」提交认证申请，你在这里批准或驳回。已通过的管理员可进入工作人员端和管理后台。</text>
+                <text wx:if="{{!canManageAdmins}}" class="tip-line">当前角色「{{staffRoleLabel}}」无「系统管理」编辑权限，仅可查看名单；审批需系统管理员操作。</text>
+                <view wx:if="{{admins.length === 0}}" class="empty">暂无认证申请</view>
+                <view wx:for="{{admins}}" wx:key="id" class="list-item">
+                    <view class="list-meta">
+                        <text>{{item.name}} · 申请于 {{item.date}}</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                    <view wx:if="{{canManageAdmins && item.status === '待审核'}}" class="act-actions">
+                        <button class="btn-primary act-btn" size="mini" data-id="{{item.id}}" data-action="approve" bindtap="reviewAdmin">通过</button>
+                        <button class="btn-danger act-btn" size="mini" data-id="{{item.id}}" data-action="reject" bindtap="reviewAdmin">驳回</button>
+                    </view>
+                </view>
+            </view>
+        </block>
+
+        <!-- 内部管理端（内测需求 H1/H2/H3/H6/H7/H8；G1 按角色权限矩阵过滤入口，G3 指标卡） -->
+        <block wx:if="{{activeTab === 'gov'}}">
+            <view class="gov-stats">
+                <stat-card label="当前角色" value="{{staffRoleLabel || '工作人员'}}" sub="按权限矩阵授权" tone="primary" />
+                <stat-card label="可访问管理入口" value="{{govEntries.length + leaveEntries.length + partyEntries.length}}" unit="个" sub="随角色权限变化" tone="neutral" />
+            </view>
+            <view class="card">
+                <text class="section-title">户籍人口信息管理</text>
+                <text class="tip-line">内部管理端，仅已通过认证的管理员可进入；入口按角色权限矩阵展示，服务端另做校验。</text>
+                <view wx:if="{{govEntries.length === 0}}" class="empty">当前角色（{{staffRoleLabel || '工作人员'}}）暂无可访问的户籍人口模块</view>
+                <view wx:else class="grid gov-grid">
+                    <navigator wx:for="{{govEntries}}" wx:key="key" class="grid-item" url="{{item.url}}">
+                        <view class="gov-icon">{{item.icon}}</view>
+                        <text class="grid-text">{{item.label}}</text>
+                    </navigator>
+                </view>
+            </view>
+            <view class="card">
+                <text class="section-title">请休假登记管理</text>
+                <text class="tip-line">独立板块：加班登记 / 休假申请二级菜单；审批走分级审批引擎，全部通过后方计入补休额度。</text>
+                <view wx:if="{{leaveEntries.length === 0}}" class="empty">当前角色暂无请休假入口</view>
+                <view wx:else class="grid gov-grid">
+                    <navigator wx:for="{{leaveEntries}}" wx:key="key" class="grid-item" url="{{item.url}}">
+                        <view class="gov-icon">{{item.icon}}</view>
+                        <text class="grid-text">{{item.label}}</text>
+                    </navigator>
+                </view>
+            </view>
+            <view class="card">
+                <text class="section-title">党建可视化数据</text>
+                <text class="tip-line">P2 亮点数量、P3 基础信息清单、P4 学习专栏统一由「党建台账」维护，后台改数前端读表同步。</text>
+                <view wx:if="{{partyEntries.length === 0}}" class="empty">当前角色暂无党建模块入口</view>
+                <view wx:else class="grid gov-grid">
+                    <navigator wx:for="{{partyEntries}}" wx:key="key" class="grid-item" url="{{item.url}}">
+                        <view class="gov-icon">{{item.icon}}</view>
+                        <text class="grid-text">{{item.label}}</text>
+                    </navigator>
+                </view>
+            </view>
+            <view class="card">
+                <text class="section-title">手机网页端与数据导入导出</text>
+                <text class="tip-line">H9 已落到 Web 管理后台（web-admin）：手机浏览器可用、整体数据导入导出留审计痕迹；G4 后台已按「社区运营 / 内部管理 / 系统」分组并接入角色权限。人口主数据录入页（H4）待后续批次实施。</text>
+            </view>
+        </block>
+
+        <!-- 二维码弹层 -->
+        <view wx:if="{{qrShow}}" class="qr-mask" bindtap="closeQr">
+            <view class="qr-panel" catchtap="noop">
+                <text class="section-title">{{qrShow.title}}</text>
+                <canvas type="2d" id="qr-canvas" class="qr-canvas"></canvas>
+                <text class="tip-line">居民在「社区活动」页扫码签到；无法扫码时可手动输入上方数字码。</text>
+                <button class="btn-ghost qr-close" bindtap="closeQr">关闭</button>
+            </view>
+        </view>
+        </block>
+    </block>
+</view>

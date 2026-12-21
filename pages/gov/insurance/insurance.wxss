@@ -1,0 +1,43 @@
+.row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.mini-link {
+    color: #3b6ef5;
+    font-size: 26rpx;
+}
+
+.mini-danger {
+    color: #e5484d;
+}
+
+.row-actions {
+    display: flex;
+    gap: 32rpx;
+}
+
+.notice-banner {
+    padding: 20rpx 24rpx;
+    margin-bottom: 20rpx;
+    background: #e5f7ef;
+    border-radius: 16rpx;
+    color: #17a673;
+    font-size: 26rpx;
+}
+
+.form-card {
+    margin-top: 8rpx;
+}
+
+.sheet-actions {
+    display: flex;
+    gap: 20rpx;
+    margin-top: 16rpx;
+}
+
+.sheet-actions .btn-ghost,
+.sheet-actions .btn-primary {
+    flex: 1;
+}

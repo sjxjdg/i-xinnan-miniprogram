@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "保险台账",
+  "usingComponents": {
+    "login-panel": "/components/login-panel/login-panel"
+  }
+}

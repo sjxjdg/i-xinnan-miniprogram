@@ -1,0 +1,87 @@
+.intro-card .section-title {
+    margin-bottom: 8rpx;
+}
+
+.guide-card {
+    padding: 24rpx 28rpx;
+}
+
+.guide-head {
+    display: flex;
+    align-items: center;
+}
+
+.guide-icon {
+    width: 76rpx;
+    height: 76rpx;
+    line-height: 76rpx;
+    text-align: center;
+    background: #e8efff;
+    color: #3b6ef5;
+    font-size: 24rpx;
+    font-weight: 600;
+    border-radius: 18rpx;
+    margin-right: 20rpx;
+    flex-shrink: 0;
+}
+
+.guide-title-wrap {
+    flex: 1;
+}
+
+.guide-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.guide-theme {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: #8a94a6;
+}
+
+.guide-arrow {
+    font-size: 36rpx;
+    color: #a8b1c0;
+    transition: transform 0.2s ease;
+}
+
+.guide-arrow.arrow-open {
+    transform: rotate(90deg);
+}
+
+.guide-body {
+    margin-top: 20rpx;
+    padding-top: 20rpx;
+    border-top: 1rpx solid #eef0f4;
+}
+
+.guide-block {
+    display: flex;
+    margin-bottom: 14rpx;
+}
+
+.block-label {
+    flex-shrink: 0;
+    width: 130rpx;
+    font-size: 24rpx;
+    color: #3b6ef5;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.block-text {
+    flex: 1;
+    font-size: 25rpx;
+    color: #3f4753;
+    line-height: 1.6;
+}
+
+.guide-btn {
+    margin-top: 8rpx;
+    height: 72rpx;
+    line-height: 72rpx;
+    font-size: 28rpx;
+}

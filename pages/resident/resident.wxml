@@ -1,0 +1,85 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <login-panel bind:signedin="onSignedIn" />
+    </block>
+
+    <block wx:else>
+        <!-- 认证申请 -->
+        <view class="card">
+            <text class="section-title">住户认证申请</text>
+            <text class="tip-line">认证通过后可录入人脸，人脸照片将同步给物业门禁系统（演示版为存储占位）。人脸照片属于敏感个人信息，仅用于门禁通行核验。</text>
+            <view class="form-item">
+                <text class="form-label">所属小区</text>
+                <picker mode="selector" range="{{communities}}" value="{{communityIndex}}" bindchange="onCommunityChange">
+                    <view class="picker-value">{{communities[communityIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">房号 <text class="required">*</text></text>
+                <input class="form-input" placeholder="如：3栋2单元501" value="{{room}}" bindinput="handleRoom" maxlength="30" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">住户身份</text>
+                <picker mode="selector" range="{{roles}}" value="{{roleIndex}}" bindchange="onRoleChange">
+                    <view class="picker-value">{{roles[roleIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">姓名 <text class="required">*</text></text>
+                <input class="form-input" placeholder="请填写真实姓名" value="{{name}}" bindinput="handleName" maxlength="20" />
+            </view>
+            <view class="form-item">
+                <text class="form-label">称谓</text>
+                <picker mode="selector" range="{{genders}}" value="{{genderIndex}}" bindchange="onGenderChange">
+                    <view class="picker-value">{{genders[genderIndex]}}</view>
+                </picker>
+            </view>
+            <view class="form-item">
+                <text class="form-label">手机号 <text class="required">*</text></text>
+                <input class="form-input" type="number" placeholder="便于物业联系核对" value="{{phone}}" bindinput="handlePhone" maxlength="11" />
+            </view>
+            <view wx:if="{{formError}}" class="error-banner">{{formError}}</view>
+            <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="handleSubmit">提交认证申请</button>
+        </view>
+
+        <!-- 我的认证记录 -->
+        <view class="card">
+            <text class="section-title">我的认证记录</text>
+            <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+            <view wx:elif="{{error}}">
+                <view class="error-banner">{{error}}</view>
+                <view class="btn-ghost" bindtap="loadMyRecords">重新加载</view>
+            </view>
+            <view wx:elif="{{myRecords.length === 0}}" class="empty">还没有认证记录，先提交一份申请吧</view>
+            <block wx:elif="{{myRecords.length > 0}}">
+                <view wx:for="{{myRecords}}" wx:key="id" class="resident-item">
+                    <view class="resident-head">
+                        <text class="list-title">{{item.community}} · {{item.room}}</text>
+                        <text class="badge {{item.statusClass}}">{{item.status}}</text>
+                    </view>
+                    <text class="list-desc">{{item.name}}（{{item.role}}）｜ {{item.phone}}</text>
+                    <text class="list-meta">提交于 {{item.date}}</text>
+                    <text wx:if="{{item.reviewerNote}}" class="list-desc">审核备注：{{item.reviewerNote}}</text>
+
+                    <!-- 人脸录入：认证通过后开放 -->
+                    <block wx:if="{{item.status === '已认证'}}">
+                        <view class="face-box">
+                            <text class="face-label">人脸录入（{{item.faceStatus}}）</text>
+                            <image wx:if="{{item.faceUrl}}" class="face-img" src="{{item.faceUrl}}" mode="aspectFill" />
+                            <text wx:else class="face-empty">尚未录入人脸</text>
+                            <button class="btn-primary face-btn" size="mini" loading="{{faceUploadingId === item.id}}" disabled="{{faceUploadingId !== null}}" data-id="{{item.id}}" bindtap="handleChooseFace">{{item.faceStatus === '已录入' ? '重新拍摄上传' : '拍摄人脸照片'}}</button>
+                            <text class="tip-line">请正对镜头、光线充足、不戴帽子口罩；照片仅用于门禁核验。</text>
+                        </view>
+                    </block>
+                    <block wx:elif="{{item.status === '待审核'}}">
+                        <text class="list-meta">工作人员审核通过后，即可在此录入人脸。</text>
+                    </block>
+                </view>
+            </block>
+        </view>
+    </block>
+</view>

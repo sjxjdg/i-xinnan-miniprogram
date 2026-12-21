@@ -1,0 +1,60 @@
+.filter-card .section-title {
+    margin-bottom: 8rpx;
+}
+
+.filter-card picker {
+    margin-top: 16rpx;
+}
+
+.msg-card {
+    padding: 24rpx 28rpx;
+}
+
+.msg-tappable:active {
+    background: #f8f9fc;
+}
+
+.msg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14rpx;
+}
+
+.msg-tags {
+    display: flex;
+    align-items: center;
+}
+
+.msg-scope {
+    font-size: 22rpx;
+    color: #8a94a6;
+    margin-left: 12rpx;
+}
+
+.msg-date {
+    font-size: 22rpx;
+    color: #a8b1c0;
+}
+
+.msg-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.msg-content {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 26rpx;
+    color: #5b6472;
+    line-height: 1.6;
+}
+
+.msg-link {
+    display: block;
+    margin-top: 14rpx;
+    font-size: 24rpx;
+    color: #3b6ef5;
+}

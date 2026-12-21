@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "迁入迁出",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

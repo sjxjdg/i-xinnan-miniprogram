@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "请休假登记管理",
+    "usingComponents": {
+        "login-panel": "/components/login-panel/login-panel"
+    }
+}

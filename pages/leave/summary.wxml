@@ -1,0 +1,93 @@
+<view class="page">
+    <block wx:if="{{authState === 'checking'}}">
+        <view class="loading-text">登录状态检查中…</view>
+    </block>
+    <block wx:elif="{{authState === 'signed-out'}}">
+        <view class="card">
+            <text class="sub-title">请使用工作人员账号登录</text>
+            <login-panel bind:signedin="onSignedIn" />
+        </view>
+    </block>
+    <block wx:else>
+        <block wx:if="{{adminState !== 'approved'}}">
+            <view class="card"><text class="tip-line">仅对已通过认证的管理员开放。</text></view>
+        </block>
+        <block wx:else>
+            <view wx:if="{{error}}" class="error-banner">{{error}}</view>
+
+            <!-- 汇总数字 -->
+            <view class="card">
+                <text class="section-title">全员假期统计台账</text>
+                <text class="tip-line">口径：累计已休＝已批准休假合计；累计补休＝已批准加班 × 折算比例；剩余天数＝累计补休 − 已批准调休。加班未审批通过不计入，待审批 {{totals.pending}} 条。</text>
+                <view class="sum-grid">
+                    <view class="sum-cell">
+                        <text class="sum-num">{{totals.people}}</text>
+                        <text class="sum-label">人员数</text>
+                    </view>
+                    <view class="sum-cell">
+                        <text class="sum-num">{{totals.taken}}</text>
+                        <text class="sum-label">累计已休(天)</text>
+                    </view>
+                    <view class="sum-cell">
+                        <text class="sum-num">{{totals.compDays}}</text>
+                        <text class="sum-label">累计补休(天)</text>
+                    </view>
+                    <view class="sum-cell">
+                        <text class="sum-num">{{totals.remaining}}</text>
+                        <text class="sum-label">剩余(天)</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 搜索 -->
+            <view class="card">
+                <input class="form-input" placeholder="搜索姓名或小区" value="{{search}}" bindinput="onSearchInput" />
+            </view>
+
+            <!-- 台账列表 -->
+            <view class="card">
+                <text class="section-title">人员台账（{{rows.length}} 人）</text>
+                <view wx:if="{{loading}}" class="loading-text">加载中…</view>
+                <view wx:elif="{{rows.length === 0}}" class="empty">暂无请休假记录。在「请休假登记管理」提交加班/休假申请后，这里会自动汇总。</view>
+                <block wx:else>
+                    <view wx:for="{{rows}}" wx:key="key" class="ledger-item">
+                        <view class="leave-head">
+                            <text class="list-title">{{item.name}} · {{item.community}}</text>
+                            <text class="badge {{item.remainingClass}}">剩余 {{item.remainingText}} 天</text>
+                        </view>
+                        <view class="ledger-row">
+                            <text class="ledger-k">累计已休</text>
+                            <text class="ledger-v">{{item.takenText}} 天</text>
+                            <text class="ledger-k">累计补休</text>
+                            <text class="ledger-v">{{item.compDaysText}} 天</text>
+                        </view>
+                        <view class="ledger-row">
+                            <text class="ledger-k">已用补休</text>
+                            <text class="ledger-v">{{item.compUsedText}} 天</text>
+                            <text class="ledger-k">待审批</text>
+                            <text class="ledger-v">{{item.pendingTotal}} 条</text>
+                        </view>
+                    </view>
+                </block>
+            </view>
+
+            <!-- 额度规则配置 -->
+            <view class="card">
+                <text class="section-title">额度规则配置</text>
+                <text class="tip-line">修改后立即影响「我的补休额度」与全员工台账的计算口径。</text>
+                <text wx:if="{{!canEditRules}}" class="tip-line">当前角色仅可查看规则；修改需「系统管理」编辑权限。</text>
+                <view wx:if="{{ruleError}}" class="error-banner">{{ruleError}}</view>
+                <view wx:for="{{rules}}" wx:key="key" class="rule-item">
+                    <view class="rule-info">
+                        <text class="form-label">{{item.label}}（{{item.unit}}）</text>
+                        <text class="tip-line">{{item.desc}}</text>
+                    </view>
+                    <view class="rule-edit">
+                        <input class="form-input rule-input" type="digit" value="{{item.value}}" data-index="{{index}}" bindinput="onRuleInput" />
+                        <button class="btn-primary rule-save" size="mini" loading="{{savingKey === item.key}}" disabled="{{savingKey !== '' || !canEditRules}}" data-index="{{index}}" bindtap="saveRule">保存</button>
+                    </view>
+                </view>
+            </view>
+        </block>
+    </block>
+</view>

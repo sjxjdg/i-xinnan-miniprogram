@@ -1,0 +1,46 @@
+<view class="page">
+    <view class="tabs">
+        <view
+            wx:for="{{tabs}}"
+            wx:key="key"
+            class="tab {{activeKey === item.key ? 'tab-active' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="switchTab"
+        >{{item.label}}</view>
+    </view>
+
+    <view class="card">
+        <text class="section-title">{{current.label}}</text>
+        <text class="sub-title">{{current.subtitle}}</text>
+        <view class="search-wrap">
+            <input class="form-input" placeholder="搜索事项、情形、篇章或佐证要求" value="{{keyword}}" bindinput="onInput" />
+            <text wx:if="{{keyword}}" class="clear-btn" bindtap="clearKeyword">清除</text>
+        </view>
+    </view>
+
+    <view wx:if="{{filteredItems.length === 0}}" class="card empty">没有匹配的事项</view>
+
+    <view wx:for="{{filteredItems}}" wx:key="no" class="card item-card {{activeKey === 'minus' ? 'item-minus' : (activeKey === 'plus' ? 'item-plus' : '')}}" data-no="{{item.no}}" bindtap="toggleItem">
+        <view class="item-head">
+            <text class="item-no">{{item.no}}</text>
+            <text class="item-name">{{item.name}}</text>
+            <text class="item-score">{{item.score}}</text>
+        </view>
+        <text class="item-detail">{{item.detail}}</text>
+        <view class="item-foot">
+            <text class="chapter-tag">{{item.chapter}}</text>
+            <text class="item-arrow {{expandedNo === item.no ? 'arrow-open' : ''}}">›</text>
+        </view>
+        <view wx:if="{{expandedNo === item.no}}" class="item-expand">
+            <text class="expand-line">关联篇章：{{item.chapter}}</text>
+            <text class="expand-line">计分口径：{{activeKey === 'base' ? '逐项核定，达标计分，合计 80 分' : (activeKey === 'plus' ? '一次性申报认定，不重复赋分' : '巡查发现／工作人员证明／群众举报核定，严重情形一票否决')}}</text>
+            <view class="evidence-row">
+                <text class="evidence-line">佐证要求：{{item.evidence}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="card">
+        <button class="btn-ghost" bindtap="goCovenant">查看居民公约 12 篇 ›</button>
+    </view>
+</view>
