@@ -34,6 +34,14 @@ function normalizeReturning(table, value) {
     return q.parseColumns(table, value);
 }
 
+// MySQL 8.0 不支持 RETURNING：写操作执行后按主键二次查询，保持与云库/PG 版相同的返回契约
+async function readBack(table, pk, ids, cols, req, isAdmin, mask) {
+    if (!ids || ids.length === 0) return [];
+    const sel = q.buildSelectByPk(table, pk, ids, cols);
+    const r = await db.query(sel.sql, sel.params);
+    return mask ? r.rows.map(x => applyMask(table, x, req.user, isAdmin)) : r.rows;
+}
+
 // G1：按 policies.module 声明校验角色权限矩阵（未声明 module 的表沿用原有策略）
 function checkModulePerm(req, policy, action) {
     const need = policy.module && policy.module[action];
@@ -170,9 +178,16 @@ router.post('/:table/insert', asyncRoute(async (req, res) => {
 
     const built = q.buildInsert(table, prepared);
     const returning = normalizeReturning(table, body.returning);
-    const sql = built.sql + ' RETURNING ' + q.quoteCols(returning);
-    const result = await db.query(sql, built.params);
-    res.json({ data: result.rows, error: null });
+    const result = await db.query(built.sql, built.params);
+    const pk = policy.pk || 'id';
+    let ids;
+    if (pk === 'id' && result.insertId) {
+        const n = result.affectedRows || prepared.length;
+        ids = Array.from({ length: n }, (_, i) => Number(result.insertId) + i);
+    } else {
+        ids = prepared.map(r => r[pk]).filter(v => v !== undefined && v !== null);
+    }
+    res.json({ data: await readBack(table, pk, ids, returning, req, isAdmin, false), error: null });
 }));
 
 /* ---------------- 更新 ---------------- */
@@ -261,9 +276,8 @@ router.post('/:table/update', asyncRoute(async (req, res) => {
     const ids = allowedRows.map(r => r[pk]);
     const built = q.buildUpdateByPk(table, pk, ids, cleanPatch);
     const returning = normalizeReturning(table, body.returning);
-    const sql = built.sql + ' RETURNING ' + q.quoteCols(returning);
-    const result = await db.query(sql, built.params);
-    const out = result.rows.map(r => applyMask(table, r, req.user, isAdmin));
+    await db.query(built.sql, built.params);
+    const out = await readBack(table, pk, ids, returning, req, isAdmin, true);
     res.json({ data: out, error: null });
 }));
 
@@ -301,9 +315,15 @@ router.post('/:table/delete', asyncRoute(async (req, res) => {
     const ids = allowedRows.map(r => r[pk]);
     const built = q.buildDeleteByPk(table, pk, ids);
     const returning = normalizeReturning(table, body.returning);
-    const sql = built.sql + ' RETURNING ' + q.quoteCols(returning);
-    const result = await db.query(sql, built.params);
-    res.json({ data: result.rows, error: null });
+    await db.query(built.sql, built.params);
+    // 删除后无法回读，用预检行按 returning 列裁剪返回
+    const out = rows.map(r => {
+        if (!returning) return r;
+        const o = {};
+        for (const c of returning) o[c] = r[c];
+        return o;
+    });
+    res.json({ data: out, error: null });
 }));
 
 module.exports = router;

@@ -53,12 +53,12 @@ router.post('/upload', requireAuth, express.raw({ type: '*/*', limit: config.max
     await fs.promises.mkdir(path.dirname(full), { recursive: true });
     await fs.promises.writeFile(full, buf);
     await db.query(
-        `INSERT INTO public.storage_objects (owner_id, bucket, object_key, content_type, size_bytes)
-         VALUES ($1, 'default', $2, $3, $4)
-         ON CONFLICT (object_key) DO UPDATE
-           SET content_type = EXCLUDED.content_type,
-               size_bytes = EXCLUDED.size_bytes,
-               owner_id = EXCLUDED.owner_id`,
+        `INSERT INTO storage_objects (owner_id, bucket, object_key, content_type, size_bytes)
+         VALUES (?, 'default', ?, ?, ?)
+         ON DUPLICATE KEY UPDATE
+           content_type = VALUES(content_type),
+           size_bytes = VALUES(size_bytes),
+           owner_id = VALUES(owner_id)`,
         [uid, rel, contentType, buf.length]
     );
     res.json({ data: { path: rel, size: buf.length }, error: null });
@@ -73,7 +73,11 @@ function signPayload(rel, expiresAt, uid) {
 
 function baseUrlOf(req) {
     if (config.publicBaseUrl) return config.publicBaseUrl;
-    return req.protocol + '://' + req.get('host');
+    // 反向代理 / 公网隧道下优先用转发头还原外部协议，
+    // 否则签名 URL 会拼成内网 http://10.0.0.3:3000，手机端根本打不开。
+    const fwd = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    const proto = (fwd === 'https' || fwd === 'http') ? fwd : req.protocol;
+    return proto + '://' + req.get('host');
 }
 
 router.post('/signed-url', optionalAuth, attachAdmin, asyncRoute(async (req, res) => {
@@ -86,7 +90,7 @@ router.post('/signed-url', optionalAuth, attachAdmin, asyncRoute(async (req, res
         throw new HttpError(403, 'FORBIDDEN', '无权访问该文件');
     }
     // 文件必须真实存在于对象表（防止对任意路径签名）
-    const found = await db.query('SELECT owner_id FROM public.storage_objects WHERE object_key = $1 LIMIT 1', [rel]);
+    const found = await db.query('SELECT owner_id FROM storage_objects WHERE object_key = ? LIMIT 1', [rel]);
     if (found.rows.length === 0) {
         throw new HttpError(404, 'FILE_NOT_FOUND', '文件不存在');
     }
@@ -129,7 +133,7 @@ router.get('/file', asyncRoute(async (req, res) => {
     } catch (e) {
         throw new HttpError(404, 'FILE_NOT_FOUND', '文件不存在');
     }
-    const meta = await db.query('SELECT content_type FROM public.storage_objects WHERE object_key = $1 LIMIT 1', [rel]);
+    const meta = await db.query('SELECT content_type FROM storage_objects WHERE object_key = ? LIMIT 1', [rel]);
     const type = (meta.rows[0] && meta.rows[0].content_type) || EXT_TO_TYPE[path.extname(full).toLowerCase()] || 'application/octet-stream';
     res.setHeader('Content-Type', type);
     res.setHeader('Content-Length', String(stat.size));

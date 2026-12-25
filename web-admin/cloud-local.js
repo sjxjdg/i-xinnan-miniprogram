@@ -1,6 +1,6 @@
 /* 自建后端兼容层（浏览器版，供 web-admin/index.html 使用）
  * 提供与 WorkBuddy 云 SDK 相同的 cloud.auth / cloud.database 子集：
- *   cloud.auth.sendOtp / verifyOtp / signOut / getSession / getUser
+ *   cloud.auth.signInWithPassword / sendOtp / verifyOtp / signOut / getSession / getUser
  *   cloud.database.from(table).select().eq().order().limit().maybeSingle() / insert() / update() / delete()
  * 令牌存 localStorage；所有方法返回 Promise<{ data, error }>。
  */
@@ -96,6 +96,19 @@
         }
 
         var auth = {
+            signInWithPassword: function (payload) {
+                var p = payload || {};
+                return raw('/api/auth/admin/login', 'POST', {
+                    username: p.username || '', password: p.password || '',
+                }, '').then(function (res) {
+                    var body = normalize(res);
+                    if (!body.error && body.data && body.data.accessToken) {
+                        issueSession(body.data);
+                        return { data: { user: body.data.user }, error: null };
+                    }
+                    return { data: null, error: body.error || { code: 'LOGIN_FAILED', message: '登录失败，请重试' } };
+                });
+            },
             sendOtp: function (payload) {
                 return raw('/api/auth/otp/send', 'POST', { email: (payload && payload.email) || '' }, '').then(normalize);
             },

@@ -2,7 +2,7 @@
   "name": "xinnan-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "新南社区小程序自建后端：Node.js + Express + PostgreSQL",
+  "description": "新南社区小程序自建后端：Node.js + Express + MySQL 8.0",
   "main": "server.js",
   "engines": {
     "node": ">=18"
@@ -14,11 +14,13 @@
     "import": "node scripts/import-cloud-data.js"
   },
   "dependencies": {
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "nodemailer": "^6.9.16",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.1.0",
     "pg": "^8.13.1"
   }
 }

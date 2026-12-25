@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>i新南 · 手机测试页</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f6f9; color: #1f2329; font-size: 15px; padding: 14px; padding-bottom: 40px; }
+h1 { font-size: 19px; margin-bottom: 4px; }
+.sub { color: #86909c; font-size: 12px; margin-bottom: 16px; }
+.card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+label { display: block; font-size: 13px; color: #4e5969; margin: 10px 0 5px; }
+input { width: 100%; height: 42px; border: 1px solid #dcdfe6; border-radius: 8px; padding: 0 12px; font-size: 15px; outline: none; }
+input:focus { border-color: #07c160; }
+button { width: 100%; height: 44px; border: 0; border-radius: 8px; background: #07c160; color: #fff; font-size: 16px; margin-top: 16px; }
+button.ghost { background: #f2f3f5; color: #4e5969; margin-top: 8px; }
+.err { color: #f53f3f; font-size: 13px; min-height: 18px; margin-top: 8px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.stat { background: #f7f9fc; border-radius: 9px; padding: 12px; text-align: center; }
+.stat b { display: block; font-size: 22px; color: #07c160; }
+.stat span { font-size: 12px; color: #86909c; }
+.row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #f0f2f5; font-size: 13px; }
+.row:last-child { border-bottom: 0; }
+.row span:last-child { color: #86909c; }
+.tag { display: inline-block; background: #e8f8ee; color: #07c160; border-radius: 4px; padding: 2px 7px; font-size: 12px; }
+.hidden { display: none; }
+a { color: #07c160; font-size: 13px; }
+pre { background: #f7f9fc; border-radius: 8px; padding: 10px; font-size: 11px; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>i新南 · 手机测试页</h1>
+<div class="sub">自建后端联调 · MySQL 8.0 · 账密登录</div>
+
+<div id="login" class="card">
+    <label>账号</label>
+    <input id="u" type="text" placeholder="admin" autocomplete="username">
+    <label>密码</label>
+    <input id="p" type="password" placeholder="请输入密码" autocomplete="current-password">
+    <div class="err" id="err"></div>
+    <button id="btn">登 录</button>
+    <div class="sub" style="margin:12px 0 0">与电脑端管理后台同一套账号，无需验证码</div>
+</div>
+
+<div id="app" class="hidden">
+    <div class="card">
+        <div class="row"><span>登录身份</span><span id="who">-</span></div>
+        <div class="row"><span>管理员权限</span><span id="role">-</span></div>
+        <div class="row"><span>数据库</span><span class="tag">MySQL 8.0.29</span></div>
+        <button class="ghost" id="logout">退出登录</button>
+    </div>
+    <div class="card">
+        <div style="font-weight:600;margin-bottom:10px">业务数据概览</div>
+        <div class="grid" id="stats"></div>
+    </div>
+    <div class="card">
+        <div style="font-weight:600;margin-bottom:10px">接口连通检查</div>
+        <div id="checks"></div>
+    </div>
+    <div class="card">
+        <div style="font-weight:600;margin-bottom:10px">公告（前 3 条）</div>
+        <pre id="news">加载中…</pre>
+    </div>
+    <div class="card" style="text-align:center">
+        <a href="./">打开完整管理后台 →</a>
+    </div>
+</div>
+
+<script>
+var TOKEN = localStorage.getItem('xn_m_token') || '';
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function api(path, body, auth) {
+    return fetch(path, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + TOKEN } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    }).then(function (r) { return r.json(); });
+}
+function showErr(msg) { $('err').textContent = msg || ''; }
+function enter(user) {
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('who').textContent = user && user.id ? user.id : '-';
+    load();
+}
+var TABLE_LABELS = { dictionaries: '字典配置', goods: '积分商品', points_records: '积分流水', residents: '住户', admins: '管理员', announcements: '公告' };
+function load() {
+    $('stats').innerHTML = Object.keys(TABLE_LABELS).map(function (t) { return '<div class="stat"><b id="n_' + t + '">…</b><span>' + TABLE_LABELS[t] + '</span></div>'; }).join('');
+    $('checks').innerHTML = '<div class="row"><span>正在读取…</span></div>';
+    // 一次聚合请求，避免公网隧道下多并发触发限流
+    api('/api/mobile/summary', undefined, true).then(function (j) {
+        if (!j.data) { $('checks').innerHTML = '<div class="row"><span>读取失败</span><span>' + esc(j.error && j.error.code) + '</span></div>'; return; }
+        j.data.stats.forEach(function (s) {
+            var el = $('n_' + s.t);
+            if (el) el.textContent = Number(s.n);
+        });
+        $('checks').innerHTML = j.data.stats.map(function (s) {
+            return '<div class="row"><span>' + (TABLE_LABELS[s.t] || s.t) + ' (' + s.t + ')</span><span class="tag">200 · ' + Number(s.n) + ' 行</span></div>';
+        }).join('');
+        $('role').textContent = j.data.isAdmin ? ('管理员 · ' + (j.data.role || '-')) : '非管理员';
+        $('news').textContent = (j.data.news && j.data.news.length) ? JSON.stringify(j.data.news, null, 2) : '（无数据）';
+    }).catch(function () {
+        $('checks').innerHTML = '<div class="row"><span>读取失败</span><span>网络超时，请重试</span></div>';
+    });
+}
+$('btn').addEventListener('click', function () {
+    var u = $('u').value.trim(), p = $('p').value;
+    if (!u || !p) { showErr('请输入账号和密码'); return; }
+    showErr(''); $('btn').disabled = true; $('btn').textContent = '登录中…';
+    api('/api/auth/admin/login', { username: u, password: p }).then(function (j) {
+        $('btn').disabled = false; $('btn').textContent = '登 录';
+        if (j.error || !j.data) { showErr((j.error && j.error.message) || '登录失败'); return; }
+        TOKEN = j.data.accessToken;
+        localStorage.setItem('xn_m_token', TOKEN);
+        enter(j.data.user);
+    }).catch(function () { $('btn').disabled = false; $('btn').textContent = '登 录'; showErr('网络连接失败'); });
+});
+$('logout').addEventListener('click', function () {
+    localStorage.removeItem('xn_m_token'); TOKEN = '';
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+});
+$('p').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btn').click(); });
+if (TOKEN) api('/api/auth/user', undefined, true).then(function (j) { if (j.data) enter(j.data); else localStorage.removeItem('xn_m_token'); });
+</script>
+</body>
+</html>

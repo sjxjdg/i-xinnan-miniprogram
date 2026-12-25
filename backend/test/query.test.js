@@ -11,9 +11,9 @@ module.exports = async function () {
         orders: [{ column: 'created_at', ascending: false }],
         limit: 50,
     });
-    assert.ok(s.sql.indexOf('SELECT "id", "community", "contact" FROM public."complaints"') === 0, s.sql);
-    assert.ok(s.sql.indexOf('"community" = $1 AND "id" >= $2') > 0, s.sql);
-    assert.ok(s.sql.indexOf('ORDER BY "created_at" DESC LIMIT 50') > 0, s.sql);
+    assert.ok(s.sql.indexOf('SELECT `id`, `community`, `contact` FROM `complaints`') === 0, s.sql);
+    assert.ok(s.sql.indexOf('`community` = ? AND `id` >= ?') > 0, s.sql);
+    assert.ok(s.sql.indexOf('ORDER BY `created_at` DESC LIMIT 50') > 0, s.sql);
     assert.deepStrictEqual(s.params, ['金地山湖城（金地湖山大境）', 10]);
 
     // limit 上限
@@ -26,7 +26,7 @@ module.exports = async function () {
         filters: [{ or: [{ column: 'recipient', op: 'eq', value: 'all' }, { column: 'recipient', op: 'eq', value: 'wx_1' }] }],
         orders: [], limit: 10,
     });
-    assert.ok(n.sql.indexOf('WHERE ("recipient" = $1 OR "recipient" = $2)') > 0, n.sql);
+    assert.ok(n.sql.indexOf('WHERE (`recipient` = ? OR `recipient` = ?)') > 0, n.sql);
     assert.deepStrictEqual(n.params, ['all', 'wx_1']);
 
     // 注入拦截：非法列 / 非法表 / 非法比较符
@@ -37,9 +37,9 @@ module.exports = async function () {
 
     // insert：缺列写 DEFAULT，不覆盖数据库默认值
     const ins = q.buildInsert('activities', [{ title: '清洁日', points: 10, checkin_code: '1', checkout_code: '2' }, { title: '义诊', points: 5 }]);
-    assert.ok(ins.sql.indexOf('INSERT INTO public."activities"') === 0, ins.sql);
+    assert.ok(ins.sql.indexOf('INSERT INTO `activities`') === 0, ins.sql);
     assert.ok(ins.sql.indexOf('DEFAULT') > 0, ins.sql);
-    assert.ok(ins.sql.indexOf('($1, $2, $3, $4)') > 0, ins.sql);
+    assert.ok(ins.sql.indexOf('(?, ?, ?, ?)') > 0, ins.sql);
     assert.deepStrictEqual(ins.params, ['清洁日', 10, '1', '2', '义诊', 5]);
 
     // insert 非法列
@@ -47,11 +47,11 @@ module.exports = async function () {
 
     // update / delete 按主键
     const upd = q.buildUpdateByPk('complaints', 'id', [1, 2], { reply: '已处理', status: '已处理' });
-    assert.ok(upd.sql.indexOf('UPDATE public."complaints" SET "reply" = $1, "status" = $2 WHERE "id" = ANY($3::bigint[])') === 0, upd.sql);
-    assert.deepStrictEqual(upd.params, ['已处理', '已处理', [1, 2]]);
+    assert.ok(upd.sql.indexOf('UPDATE `complaints` SET `reply` = ?, `status` = ? WHERE `id` IN (?, ?)') === 0, upd.sql);
+    assert.deepStrictEqual(upd.params, ['已处理', '已处理', 1, 2]);
 
     const del = q.buildDeleteByPk('profiles', 'user_id', ['email:a@b.c']);
-    assert.ok(del.sql.indexOf('ANY($1::text[])') > 0, del.sql);
+    assert.ok(del.sql.indexOf('`user_id` IN (?)') > 0, del.sql);
 
     // 掩码：非本人非管理员脱敏，本人/管理员不脱敏
     const row = { id: 1, owner_id: 'wx_a', contact: '张先生 13800001111', phone: '13800001111' };

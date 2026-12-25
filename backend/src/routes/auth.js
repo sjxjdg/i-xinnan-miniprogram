@@ -5,8 +5,10 @@ const config = require('../../config');
 const db = require('../../db');
 const users = require('../users');
 const { sendOtpEmail } = require('../mailer');
+const { verifyPasswordAsync } = require('../password');
 const { signAccess, signRefresh, verifyRefresh, hashToken, hashCode } = require('../tokens');
 const { requireAuth } = require('../middleware/auth');
+const { assertNotBlocked, fail: noteLoginFail, success: noteLoginSuccess, withOtpLock, cachedVerify } = require('../middleware/security');
 const { HttpError, asyncRoute } = require('../errors');
 
 const router = express.Router();
@@ -18,8 +20,8 @@ async function issueTokens(user, req) {
     const access = signAccess(user);
     const refresh = signRefresh(user);
     await db.query(
-        `INSERT INTO public.auth_sessions (user_openid, token_hash, user_agent, expires_at)
-         VALUES ($1, $2, $3, to_timestamp($4 / 1000.0))`,
+        `INSERT INTO auth_sessions (user_openid, token_hash, user_agent, expires_at)
+         VALUES (?, ?, ?, FROM_UNIXTIME(? / 1000.0))`,
         [user.id, hashToken(refresh.token), (req.headers['user-agent'] || '').slice(0, 300), refresh.expiresAt]
     );
     return {
@@ -63,6 +65,39 @@ router.post('/wechat', asyncRoute(async (req, res) => {
     ok(res, tokens);
 }));
 
+/* ---------------- 管理后台账密登录（无需验证码） ---------------- */
+// 账号存 admin_accounts（scrypt 加盐哈希），登录后要求 user_id 在 admins 白名单且已通过，
+// 签发的仍是同一套 JWT（attachAdmin 会据此加载角色权限矩阵）。
+router.post('/admin/login', asyncRoute(async (req, res) => {
+    const username = String((req.body && req.body.username) || '').trim();
+    const password = String((req.body && req.body.password) || '');
+    if (!username || !password) throw new HttpError(400, 'BAD_BODY', '请输入账号和密码');
+    assertNotBlocked(req, username);
+    const found = await db.query(
+        'SELECT username, password_hash, user_id FROM admin_accounts WHERE username = ? LIMIT 1', [username]
+    );
+    const acc = found.rows[0];
+    // 异步 scrypt（libuv 线程池）+ 并发闸门 + 成功凭据 2 秒缓存：
+    // 不阻塞事件循环、不让 KDF 占满 CPU，也不对重复登录反复做昂贵哈希
+    const valid = acc
+        ? await cachedVerify(username, password, acc.password_hash, () => verifyPasswordAsync(password, acc.password_hash))
+        : false;
+    if (!valid) {
+        noteLoginFail(req, username);
+        throw new HttpError(401, 'BAD_CREDENTIALS', '账号或密码错误');
+    }
+    const adm = await db.query(
+        "SELECT role FROM admins WHERE user_id = ? AND status = '已通过' LIMIT 1", [acc.user_id]
+    );
+    if (adm.rows.length === 0) throw new HttpError(403, 'NOT_ADMIN', '该账号不是已通过的工作人员账号');
+    const user = await users.findById(acc.user_id) || {
+        id: acc.user_id,
+        email: String(acc.user_id).startsWith('email:') ? acc.user_id.slice(6) : null,
+    };
+    noteLoginSuccess(req, username);
+    ok(res, await issueTokens(user, req));
+}));
+
 /* ---------------- 邮箱验证码：发送 ---------------- */
 router.post('/otp/send', asyncRoute(async (req, res) => {
     const email = String((req.body && req.body.email) || '').trim().toLowerCase();
@@ -70,40 +105,42 @@ router.post('/otp/send', asyncRoute(async (req, res) => {
         throw new HttpError(400, 'BAD_EMAIL', '请输入正确的邮箱地址');
     }
     const ip = String(req.ip || '').slice(0, 64);
-    // 限流：同邮箱每小时上限 / 同 IP 每小时上限
-    const emailCount = await db.query(
-        "SELECT count(*)::int AS n FROM public.email_otps WHERE email = $1 AND created_at > now() - interval '1 hour'",
-        [email]
-    );
-    if (emailCount.rows[0].n >= config.limits.otpPerEmailPerHour) {
-        throw new HttpError(429, 'OTP_RATE_LIMITED', '验证码发送过于频繁，请稍后再试');
-    }
-    const ipCount = await db.query(
-        "SELECT count(*)::int AS n FROM public.email_otps WHERE ip = $1 AND created_at > now() - interval '1 hour'",
-        [ip]
-    );
-    if (ipCount.rows[0].n >= config.limits.otpPerIpPerHour) {
-        throw new HttpError(429, 'OTP_RATE_LIMITED', '操作过于频繁，请稍后再试');
-    }
-    // 顺手清理一天前的过期记录
-    await db.query("DELETE FROM public.email_otps WHERE expires_at < now() - interval '1 day'");
+    // 同一邮箱串行化：计数检查 + 插入构成临界区，杜绝并发越过每小时上限。
+    // （曾试过 INSERT...SELECT+派生表单语句方案，并发下会触发 InnoDB 死锁，故改用应用层互斥。）
+    await withOtpLock(email, async () => {
+        const emailCount = await db.query(
+            'SELECT COUNT(*) AS n FROM email_otps WHERE email = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)',
+            [email]
+        );
+        if (emailCount.rows[0].n >= config.limits.otpPerEmailPerHour) {
+            throw new HttpError(429, 'OTP_RATE_LIMITED', '验证码发送过于频繁，请稍后再试');
+        }
+        const ipCount = await db.query(
+            'SELECT COUNT(*) AS n FROM email_otps WHERE ip = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)',
+            [ip]
+        );
+        if (ipCount.rows[0].n >= config.limits.otpPerIpPerHour) {
+            throw new HttpError(429, 'OTP_RATE_LIMITED', '操作过于频繁，请稍后再试');
+        }
+        // 顺手清理一天前的过期记录
+        await db.query('DELETE FROM email_otps WHERE expires_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
 
-    const verificationId = crypto.randomUUID();
-    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-    const existing = await db.query('SELECT 1 FROM public.app_users WHERE email = $1 LIMIT 1', [email]);
-    const isExistingUser = existing.rows.length > 0;
-
-    await db.query(
-        `INSERT INTO public.email_otps (verification_id, email, code_hash, expires_at, ip)
-         VALUES ($1, $2, $3, now() + interval '${OTP_TTL_MINUTES} minutes', $4)`,
-        [verificationId, email, hashCode(verificationId, code), ip]
-    );
-    const mailed = await sendOtpEmail(email, code);
-    const data = { verificationId: verificationId, isExistingUser: isExistingUser };
-    if (mailed.devMode && config.otpDevMode && !config.isProd) {
-        data.devCode = code; // 仅本地联调（.env OTP_DEV_MODE=true），生产不返回
-    }
-    ok(res, data);
+        const verificationId = crypto.randomUUID();
+        const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+        await db.query(
+            `INSERT INTO email_otps (verification_id, email, code_hash, expires_at, ip)
+             VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ${OTP_TTL_MINUTES} MINUTE), ?)`,
+            [verificationId, email, hashCode(verificationId, code), ip]
+        );
+        const existing = await db.query('SELECT 1 FROM app_users WHERE email = ? LIMIT 1', [email]);
+        const isExistingUser = existing.rows.length > 0;
+        const mailed = await sendOtpEmail(email, code);
+        const data = { verificationId: verificationId, isExistingUser: isExistingUser };
+        if (mailed.devMode && config.otpDevMode && !config.isProd) {
+            data.devCode = code; // 仅本地联调（.env OTP_DEV_MODE=true），生产不返回
+        }
+        ok(res, data);
+    });
 }));
 
 /* ---------------- 邮箱验证码：校验并登录 ---------------- */
@@ -115,12 +152,12 @@ router.post('/otp/verify', asyncRoute(async (req, res) => {
     if (!EMAIL_RE.test(email) || !verificationId || !/^\d{4,8}$/.test(code)) {
         throw new HttpError(400, 'BAD_BODY', '验证码信息不完整');
     }
-    const found = await db.query('SELECT * FROM public.email_otps WHERE verification_id = $1 LIMIT 1', [verificationId]);
+    const found = await db.query('SELECT * FROM email_otps WHERE verification_id = ? LIMIT 1', [verificationId]);
     const row = found.rows[0];
     if (!row || row.email !== email) {
         throw new HttpError(400, 'OTP_INVALID', '验证码无效，请重新获取');
     }
-    if (row.used) {
+    if (row.used === true || row.used === 1 || row.used === '1') {
         throw new HttpError(400, 'OTP_USED', '验证码已使用，请重新获取');
     }
     if (new Date(row.expires_at).getTime() < Date.now()) {
@@ -133,15 +170,15 @@ router.post('/otp/verify', asyncRoute(async (req, res) => {
     const actual = Buffer.from(hashCode(verificationId, code), 'utf8');
     const same = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
     if (!same) {
-        await db.query('UPDATE public.email_otps SET attempts = attempts + 1 WHERE verification_id = $1', [verificationId]);
+        await db.query('UPDATE email_otps SET attempts = attempts + 1 WHERE verification_id = ?', [verificationId]);
         throw new HttpError(400, 'OTP_WRONG', '验证码不正确');
     }
     // 原子标记已用：并发提交两次只有一次能成功
     const marked = await db.query(
-        'UPDATE public.email_otps SET used = true WHERE verification_id = $1 AND used = false RETURNING verification_id',
+        'UPDATE email_otps SET used = 1 WHERE verification_id = ? AND used = 0',
         [verificationId]
     );
-    if (marked.rows.length === 0) {
+    if (!marked.affectedRows) {
         throw new HttpError(400, 'OTP_USED', '验证码已使用，请重新获取');
     }
     const user = await users.findOrCreateEmailUser(email);
@@ -160,14 +197,14 @@ router.post('/refresh', asyncRoute(async (req, res) => {
     }
     const hash = hashToken(refreshToken);
     const found = await db.query(
-        `SELECT id, user_openid, expires_at, revoked_at FROM public.auth_sessions WHERE token_hash = $1 LIMIT 1`,
+        `SELECT id, user_openid, expires_at, revoked_at FROM auth_sessions WHERE token_hash = ? LIMIT 1`,
         [hash]
     );
     const session = found.rows[0];
     if (!session || session.revoked_at || new Date(session.expires_at).getTime() < Date.now()) {
         throw new HttpError(401, 'REFRESH_INVALID', '登录已过期，请重新登录');
     }
-    await db.query('UPDATE public.auth_sessions SET revoked_at = now() WHERE id = $1', [session.id]);
+    await db.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE id = ?', [session.id]);
     const user = await users.findById(payload.sub);
     if (!user) throw new HttpError(401, 'USER_NOT_FOUND', '账号不存在');
     const tokens = await issueTokens(user, req);
@@ -179,7 +216,7 @@ router.post('/signout', asyncRoute(async (req, res) => {
     const refreshToken = String((req.body && req.body.refreshToken) || '');
     if (refreshToken) {
         await db.query(
-            'UPDATE public.auth_sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL',
+            'UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = ? AND revoked_at IS NULL',
             [hashToken(refreshToken)]
         );
     }

@@ -1,9 +1,9 @@
-// 路由级集成测试：用假的 db 模块替换真实连接池（不连 PostgreSQL），验证鉴权/行级归属/字段保护/脱敏
+// 路由级集成测试：用假的 db 模块替换真实连接池（不连 MySQL），验证鉴权/行级归属/字段保护/脱敏
 const assert = require('assert');
 const http = require('http');
 
 module.exports = async function () {
-    process.env.DATABASE_URL = 'postgres://test:test@127.0.0.1:5432/none';
+    process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/none';
     process.env.JWT_SECRET = 'test_secret_0123456789abcdef0123456789abcdef';
     process.env.PUBLIC_BASE_URL = 'https://api.test';
     process.env.WX_APPID = 'wx_test_appid';
@@ -32,30 +32,30 @@ module.exports = async function () {
     const fakeDb = {
         async query(sql, params) {
             dbCalls.push({ sql, params });
-            if (/SELECT role FROM public\.admins WHERE user_id = \$1 AND status = '已通过'/.test(sql)) {
+            if (/SELECT role FROM admins WHERE user_id = \? AND status = '已通过'/.test(sql)) {
                 const role = staffRoles[params[0]];
                 return { rows: role ? [{ role }] : [], rowCount: role ? 1 : 0 };
             }
-            if (/FROM public\.staff_permissions WHERE role_key = \$1/.test(sql)) {
+            if (/FROM staff_permissions WHERE role_key = \?/.test(sql)) {
                 const rows = permTable[params[0]] || [];
                 return { rows, rowCount: rows.length };
             }
-            let m = /^SELECT \* FROM public\."(\w+)" WHERE/.exec(sql);
+            let m = /^SELECT \* FROM `(\w+)` WHERE/.exec(sql);
             if (m) {
                 const rows = fixtures[m[1]] || [];
                 return { rows, rowCount: rows.length };
             }
-            m = /^SELECT .* FROM public\."(\w+)"/.exec(sql);
+            m = /^SELECT .* FROM `(\w+)`/.exec(sql);
             if (m) {
                 const rows = fixtures[m[1]] || [];
                 return { rows, rowCount: rows.length };
             }
-            m = /^INSERT INTO public\."(\w+)"/.exec(sql);
-            if (m) return { rows: [{ id: 100 }], rowCount: 1 };
-            m = /^UPDATE public\."(\w+)"/.exec(sql);
-            if (m) return { rows: [{ id: 1 }], rowCount: 1 };
-            m = /^DELETE FROM public\."(\w+)"/.exec(sql);
-            if (m) return { rows: [{ id: 1 }], rowCount: 1 };
+            m = /^INSERT INTO `(\w+)`/.exec(sql);
+            if (m) return { rows: [], insertId: 100, affectedRows: 1 };
+            m = /^UPDATE `(\w+)`/.exec(sql);
+            if (m) return { rows: [], affectedRows: 1 };
+            m = /^DELETE FROM `(\w+)`/.exec(sql);
+            if (m) return { rows: [], affectedRows: 1 };
             return { rows: [], rowCount: 0 };
         },
         pool: { end: async () => {} },
@@ -71,6 +71,9 @@ module.exports = async function () {
     const tokenB = signAccess({ id: 'user_b' }).token;
     const tokenAdmin = signAccess({ id: 'admin_openid' }).token;
     const tokenClerk = signAccess({ id: 'clerk_openid' }).token;
+
+    // MySQL 版写操作后会追加一条回读 SELECT，断言取「最后一条写 SQL」
+    const lastWrite = () => [...dbCalls].reverse().find(c => /^(INSERT|UPDATE|DELETE)\b/.test(c.sql)) || { sql: '', params: [] };
 
     const app = require('../server');
     const server = http.createServer(app);
@@ -105,7 +108,7 @@ module.exports = async function () {
         r = await call('/api/db/bills/select', { columns: '*' }, tokenA);
         assert.strictEqual(r.status, 200);
         let last = dbCalls[dbCalls.length - 1];
-        assert.ok(/"owner_id" = \$1/.test(last.sql) && last.params[0] === 'user_a', last.sql);
+        assert.ok(/`owner_id` = \?/.test(last.sql) && last.params[0] === 'user_a', last.sql);
 
         // 4) 内部表不在白名单 -> 404
         r = await call('/api/db/app_users/select', { columns: '*' }, tokenAdmin);
@@ -118,8 +121,8 @@ module.exports = async function () {
             rows: { community: 'X', room: '1', name: 'n', phone: '13800001111', role: '业主', status: '已认证', face_status: '已录入', owner_id: 'hacker' },
         }, tokenA);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
-        assert.ok(/^INSERT INTO public\."residents"/.test(last.sql), last.sql);
+        last = lastWrite();
+        assert.ok(/^INSERT INTO `residents`/.test(last.sql), last.sql);
         assert.ok(last.params.includes('待审核'), 'status 应被强制为待审核');
         assert.ok(last.params.includes('未录入'), 'face_status 应被强制为未录入');
         assert.ok(last.params.includes('user_a'), 'owner_id 应被强制为当前用户');
@@ -143,8 +146,8 @@ module.exports = async function () {
             patch: { name: 'VIP抽纸' }, filters: [{ column: 'id', op: 'eq', value: 1 }],
         }, tokenAdmin);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
-        assert.ok(/^UPDATE public\."goods" SET "name" = \$1 WHERE "id" = ANY\(\$2::bigint\[\]\)/.test(last.sql), last.sql);
+        last = lastWrite();
+        assert.ok(/^UPDATE `goods` SET `name` = \? WHERE `id` IN \(\?\)/.test(last.sql), last.sql);
 
         // 9) 受保护字段：本人也不能改审核状态
         fixtures.residents = [{ id: 1, owner_id: 'user_a', status: '待审核', name: '张三' }];
@@ -158,8 +161,8 @@ module.exports = async function () {
             patch: { name: '张四' }, filters: [{ column: 'id', op: 'eq', value: 1 }],
         }, tokenA);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
-        assert.ok(/"name" = \$1/.test(last.sql) && last.params[0] === '张四', last.sql);
+        last = lastWrite();
+        assert.ok(/`name` = \?/.test(last.sql) && last.params[0] === '张四', last.sql);
         r = await call('/api/db/residents/update', {
             patch: { name: '黑客' }, filters: [{ column: 'id', op: 'eq', value: 1 }],
         }, tokenB);
@@ -202,24 +205,24 @@ module.exports = async function () {
         r = await call('/api/db/complaints/select', { columns: '*' }, tokenA);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
         last = dbCalls[dbCalls.length - 1];
-        assert.ok(/"is_public" = \$1 OR "owner_id" = \$2/.test(last.sql), last.sql);
+        assert.ok(/`is_public` = \? OR `owner_id` = \?/.test(last.sql), last.sql);
         r = await call('/api/db/complaints/select', { columns: '*' }, tokenAdmin);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
         last = dbCalls[dbCalls.length - 1];
-        assert.ok(!/"is_public" =/.test(last.sql), last.sql);
+        assert.ok(!/`is_public` =/.test(last.sql), last.sql);
         r = await call('/api/db/complaints/insert', {
             rows: { community: 'X', category: '环境卫生', contact: '13800001111', content: '楼道长期堆放杂物请处理', is_public: true },
         }, tokenA);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
-        assert.ok(last.params.includes(false), '居民投诉必须强制非公示');
-        assert.ok(!last.params.includes(true), '居民侧不得出现 is_public=true');
+        last = lastWrite();
+        assert.ok(last.params.includes(0), '居民投诉必须强制非公示');
+        assert.ok(!last.params.includes(1), '居民侧不得出现 is_public=1');
         r = await call('/api/db/complaints/insert', {
             rows: { community: 'X', category: '环境卫生', contact: '13800001111', content: '工作人员公示内容测试', is_public: false },
         }, tokenAdmin);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
-        assert.ok(last.params.includes(true), '工作人员投诉必须强制公示');
+        last = lastWrite();
+        assert.ok(last.params.includes(1), '工作人员投诉必须强制公示');
 
         // 16) G1 角色权限矩阵：办事员无 system 权限（不能改管理员/角色），无 leave:audit（不能直接审批）
         fixtures.admins = [{ id: 9, user_id: 'user_a', status: '已通过', role: 'clerk' }];
@@ -246,7 +249,7 @@ module.exports = async function () {
             rows: { user_id: 'user_b', name: '申请人', role: 'sysadmin', group_id: 1 },
         }, tokenB);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
+        last = lastWrite();
         assert.ok(!last.params.includes('sysadmin'), '自助申请不得写入 role=sysadmin');
         assert.ok(last.params.includes('待审核'), '自助申请强制待审核');
 
@@ -254,7 +257,7 @@ module.exports = async function () {
         r = await call('/api/db/approval_instances/select', { columns: '*' }, tokenA);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
         last = dbCalls[dbCalls.length - 1];
-        assert.ok(/"applicant_id" = \$1/.test(last.sql) && last.params[0] === 'user_a', last.sql);
+        assert.ok(/`applicant_id` = \?/.test(last.sql) && last.params[0] === 'user_a', last.sql);
         fixtures.approval_tasks = [{ id: 3, instance_id: 1, approver_role: 'leader', status: '待审批' }];
         r = await call('/api/db/approval_tasks/update', {
             patch: { status: '已通过' }, filters: [{ column: 'id', op: 'eq', value: 3 }],
@@ -273,7 +276,7 @@ module.exports = async function () {
             rows: { flow_key: 'leave', biz_table: 'leave_requests', biz_id: 7, applicant_id: 'hacker', status: '已通过' },
         }, tokenClerk);
         assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-        last = dbCalls[dbCalls.length - 1];
+        last = lastWrite();
         assert.ok(last.params.includes('clerk_openid'), 'applicant_id 应强制为当前用户');
         assert.ok(!last.params.includes('hacker'), '伪造 applicant_id 不应进入参数');
         assert.ok(last.params.includes('审批中'), '实例状态应强制为审批中');

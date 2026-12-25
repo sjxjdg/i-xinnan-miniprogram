@@ -1,67 +1,87 @@
 {
   "compileType": "miniprogram",
-  "appid": "wxPLACEHOLDER_REPLACE_ME",
+  "appid": "wx176d809a3fd42729",
   "projectname": "xinnan-community",
   "setting": {
     "es6": true,
     "postcss": true,
     "minified": true,
-    "urlCheck": false
+    "urlCheck": false,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "enhance": false,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
   },
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "backend"
+        "value": "backend",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "web-admin"
+        "value": "web-admin",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": ".workbuddy"
+        "value": ".workbuddy",
+        "type": "folder"
       },
       {
-        "type": "suffix",
-        "value": ".md"
+        "value": ".md",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".sql"
+        "value": ".sql",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".sh"
+        "value": ".sh",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".service"
+        "value": ".service",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".html"
+        "value": ".html",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".example"
+        "value": ".example",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".genie"
+        "value": ".genie",
+        "type": "suffix"
       },
       {
-        "type": "file",
-        "value": "preview-qrcode.jpg"
+        "value": "preview-qrcode.jpg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "preview-qrcode.png"
+        "value": "preview-qrcode.png",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "真机预览二维码.png"
+        "value": "真机预览二维码.png",
+        "type": "file"
       }
-    ]
-  }
+    ],
+    "include": []
+  },
+  "simulatorPluginLibVersion": {},
+  "editorSetting": {}
 }

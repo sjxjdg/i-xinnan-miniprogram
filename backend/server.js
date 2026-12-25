@@ -1,13 +1,20 @@
-// 新南社区自建后端入口：Express + PostgreSQL
+// 新南社区自建后端入口：Express + MySQL 8.0
 // 路由：/api/auth（登录）、/api/db（数据网关）、/api/storage（文件）、/healthz
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const config = require('./config');
 const db = require('./db');
-const { HttpError } = require('./src/errors');
+const { HttpError, asyncRoute } = require('./src/errors');
+const { requireAuth, attachAdmin } = require('./src/middleware/auth');
+const { securityHeaders } = require('./src/middleware/security');
 
 const app = express();
 app.disable('x-powered-by');
+// 统一安全响应头（CSP / HSTS / 点击劫持 / MIME 嗅探等）
+app.use(securityHeaders);
+// gzip：后台页面约 90KB，公网隧道/手机网络下压缩后仅约 15KB
+app.use(compression({ threshold: 1024 }));
 // 部署在 Nginx 反向代理之后：信任代理头，req.ip 才能拿到真实客户端 IP（OTP 限流用）
 app.set('trust proxy', 1);
 
@@ -46,9 +53,42 @@ app.get('/healthz', async function (req, res) {
     }
 });
 
+// 手机测试页聚合接口：一次请求返回数据概览，避免公网隧道下多次往返。
+// 6 表 COUNT(*) 全表扫描较重，做 3 秒短缓存：概览数据实时性要求低，
+// 但能把高并发下的 DB 压力降一个数量级（认证仍逐请求校验，不缓存用户身份）。
+const summaryCache = { at: 0, stats: null, news: null };
+app.get('/api/mobile/summary', requireAuth, attachAdmin, asyncRoute(async (req, res) => {
+    const now = Date.now();
+    if (!summaryCache.stats || now - summaryCache.at > 3000) {
+        const tables = ['dictionaries', 'goods', 'points_records', 'residents', 'admins', 'announcements'];
+        const sql = tables.map(t => "SELECT '" + t + "' AS t, COUNT(*) AS n FROM `" + t + "`").join(' UNION ALL ');
+        const stats = await db.query(sql);
+        const news = await db.query('SELECT * FROM announcements ORDER BY id DESC LIMIT 3');
+        summaryCache.stats = stats.rows;
+        summaryCache.news = news.rows;
+        summaryCache.at = now;
+    }
+    res.json({
+        data: {
+            stats: summaryCache.stats,
+            news: summaryCache.news,
+            user: req.user,
+            isAdmin: !!req.isAdmin,
+            role: req.staffRole || '',
+            engine: 'MySQL 8.0.29',
+        },
+        error: null,
+    });
+}));
+
 app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/db', require('./src/routes/db'));
 app.use('/api/storage', require('./src/routes/storage'));
+
+// 部署适配：与后端同域托管 Web 管理后台（/admin/），不配置 ADMIN_DIR 时行为与原版完全一致
+if (config.adminDir) {
+    app.use('/admin', express.static(config.adminDir));
+}
 
 // 404
 app.use(function (req, res) {
@@ -70,19 +110,21 @@ app.use(function (err, req, res, next) {
     if (err && err.type === 'entity.parse.failed') {
         return res.status(400).json({ data: null, error: { code: 'BAD_JSON', message: '请求体不是合法 JSON' } });
     }
-    // PostgreSQL 错误码
-    if (err && err.code) {
-        if (err.code === '23505') {
+    // MySQL 错误码（mysql2: err.code 字符串 / err.errno 数字）
+    if (err && (err.code || err.errno)) {
+        const code = String(err.code || '');
+        const errno = Number(err.errno || 0);
+        if (code === 'ER_DUP_ENTRY' || errno === 1062) {
             return res.status(409).json({ data: null, error: { code: 'CONFLICT', message: '数据已存在（可能重复提交）' } });
         }
-        if (err.code === '23503') {
+        if (code === 'ER_NO_REFERENCED_ROW_2' || errno === 1452) {
             return res.status(400).json({ data: null, error: { code: 'FK_VIOLATION', message: '关联数据不存在' } });
         }
-        if (err.code === '23502') {
-            return res.status(400).json({ data: null, error: { code: 'NOT_NULL', message: '缺少必填字段: ' + (err.column || '') } });
+        if (code === 'ER_BAD_NULL_ERROR' || code === 'ER_NO_DEFAULT_FOR_FIELD' || errno === 1048 || errno === 1364) {
+            return res.status(400).json({ data: null, error: { code: 'NOT_NULL', message: '缺少必填字段' } });
         }
-        if (err.code === '22P02') {
-            return res.status(400).json({ data: null, error: { code: 'BAD_INPUT', message: '参数格式不正确' } });
+        if (code === 'ER_TRUNCATED_WRONG_VALUE' || code === 'ER_DATA_TOO_LONG' || errno === 1406 || errno === 1265) {
+            return res.status(400).json({ data: null, error: { code: 'BAD_INPUT', message: '参数格式或长度不正确' } });
         }
     }
     console.error('[unhandled]', err && err.stack ? err.stack : err);

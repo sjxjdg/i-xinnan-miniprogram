@@ -1,10 +1,13 @@
-// SQL 构建器：全部走参数化占位符；表名/列名必须命中 policies.js 白名单，杜绝拼接注入
+// SQL 构建器（MySQL 8.0）：全部走参数化占位符 ?；表名/列名必须命中 policies.js 白名单，杜绝拼接注入
 const { getColumns } = require('./policies');
 const { HttpError } = require('./errors');
 
 const IDENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 const ALLOWED_OPS = ['eq', 'neq', 'in', 'gt', 'gte', 'lt', 'lte', 'is'];
 const MAX_LIMIT = 2000;
+
+const tbl = (t) => '`' + t + '`';
+const col = (c) => '`' + c + '`';
 
 function assertTable(table) {
     if (typeof table !== 'string' || !getColumns(table)) {
@@ -34,9 +37,9 @@ function parseColumns(table, columns) {
     return list;
 }
 
-function quoteCols(list, fallbackAll) {
-    if (!list) return fallbackAll ? '*' : '*';
-    return list.map(c => '"' + c + '"').join(', ');
+function quoteCols(list) {
+    if (!list) return '*';
+    return list.map(col).join(', ');
 }
 
 // 单个条件 -> SQL 片段（值走占位符）
@@ -46,10 +49,10 @@ function buildOneCondition(table, f, params) {
         if (f.or.length === 0) throw new HttpError(400, 'BAD_FILTER', 'or 组不能为空');
         return '(' + f.or.map(cond => buildOneCondition(table, cond, params)).join(' OR ') + ')';
     }
-    const col = assertColumn(table, f.column);
+    const c = assertColumn(table, f.column);
     const op = f.op || 'eq';
     if (ALLOWED_OPS.indexOf(op) < 0) throw new HttpError(400, 'BAD_OP', '不支持的比较符: ' + op);
-    const qcol = '"' + col + '"';
+    const qcol = col(c);
     if (op === 'is') {
         if (f.value === null) return qcol + ' IS NULL';
         if (f.value === true) return qcol + ' IS TRUE';
@@ -59,21 +62,19 @@ function buildOneCondition(table, f, params) {
     if (op === 'in') {
         if (!Array.isArray(f.value)) throw new HttpError(400, 'BAD_VALUE', 'in 需要数组');
         if (f.value.length === 0) return 'FALSE';
-        const marks = f.value.map(v => { params.push(v); return '$' + params.length; });
+        const marks = f.value.map(v => { params.push(normalizeValue(v)); return '?'; });
         return qcol + ' IN (' + marks.join(', ') + ')';
     }
-    params.push(f.value);
-    const mark = '$' + params.length;
-    if (op === 'eq') return qcol + ' = ' + mark;
-    if (op === 'neq') return qcol + ' <> ' + mark;
-    if (op === 'gt') return qcol + ' > ' + mark;
-    if (op === 'gte') return qcol + ' >= ' + mark;
-    if (op === 'lt') return qcol + ' < ' + mark;
-    if (op === 'lte') return qcol + ' <= ' + mark;
+    params.push(normalizeValue(f.value));
+    if (op === 'eq') return qcol + ' = ?';
+    if (op === 'neq') return qcol + ' <> ?';
+    if (op === 'gt') return qcol + ' > ?';
+    if (op === 'gte') return qcol + ' >= ?';
+    if (op === 'lt') return qcol + ' < ?';
+    if (op === 'lte') return qcol + ' <= ?';
     throw new HttpError(400, 'BAD_OP', '不支持的比较符: ' + op);
 }
 
-// 过滤条件 -> WHERE 片段。params 数组原地追加。
 function buildWhere(table, filters, params) {
     if (!filters || filters.length === 0) return '';
     const parts = filters.map(f => buildOneCondition(table, f, params));
@@ -85,9 +86,9 @@ function buildOrderBy(table, orders) {
     const parts = [];
     for (const o of orders) {
         if (!o || !o.column) continue;
-        const col = assertColumn(table, o.column);
+        const c = assertColumn(table, o.column);
         const dir = o.ascending === false ? 'DESC' : 'ASC';
-        parts.push('"' + col + '" ' + dir);
+        parts.push(col(c) + ' ' + dir);
     }
     return parts.length ? ' ORDER BY ' + parts.join(', ') : '';
 }
@@ -105,19 +106,23 @@ function buildSelect(table, opts) {
     const where = buildWhere(table, opts.filters, params);
     const order = buildOrderBy(table, opts.orders);
     const limit = ' LIMIT ' + clampLimit(opts.limit);
-    const sql = 'SELECT ' + quoteCols(columns) + ' FROM public."' + table + '"' + where + order + limit;
+    const sql = 'SELECT ' + quoteCols(columns) + ' FROM ' + tbl(table) + where + order + limit;
     return { sql, params };
 }
 
-// 按主键集合取整行（update/delete 前的权限预检用）
-function buildSelectByPk(table, pkCol, ids) {
+// 按主键集合取行（update/delete 前预检、insert 后回读）；cols=null 表示全部列
+// MySQL 无 ANY()，改为 IN (?,?,...)
+function buildSelectByPk(table, pkCol, ids, cols) {
     assertTable(table);
-    const type = pkCol === 'id' ? 'bigint' : 'text';
-    const sql = 'SELECT * FROM public."' + table + '" WHERE "' + pkCol + '" = ANY($1::' + type + '[])';
-    return { sql, params: [ids] };
+    assertColumn(table, pkCol);
+    const list = Array.isArray(ids) ? ids : [ids];
+    if (list.length === 0) return { sql: 'SELECT ' + quoteCols(cols) + ' FROM ' + tbl(table) + ' WHERE FALSE', params: [] };
+    const marks = list.map(() => '?').join(', ');
+    const sql = 'SELECT ' + quoteCols(cols) + ' FROM ' + tbl(table) + ' WHERE ' + col(pkCol) + ' IN (' + marks + ')';
+    return { sql, params: list.slice() };
 }
 
-// 多行插入：列取并集，某行缺列写 DEFAULT（不覆盖数据库默认值）
+// 多行插入：列取并集，某行缺列写 DEFAULT（MySQL 8.0 支持 VALUES 中的 DEFAULT 关键字）
 function buildInsert(table, rows) {
     assertTable(table);
     if (!Array.isArray(rows) || rows.length === 0) throw new HttpError(400, 'BAD_BODY', 'insert 需要对象或非空数组');
@@ -139,43 +144,46 @@ function buildInsert(table, rows) {
         const vals = union.map(c => {
             if (!(c in row) || row[c] === undefined) return 'DEFAULT';
             params.push(normalizeValue(row[c]));
-            return '$' + params.length;
+            return '?';
         });
         return '(' + vals.join(', ') + ')';
     });
-    const colSql = union.map(c => '"' + c + '"').join(', ');
-    const sql = 'INSERT INTO public."' + table + '" (' + colSql + ') VALUES ' + tuples.join(', ');
+    const colSql = union.map(col).join(', ');
+    const sql = 'INSERT INTO ' + tbl(table) + ' (' + colSql + ') VALUES ' + tuples.join(', ');
     return { sql, params, columns: union };
 }
 
-// 按主键集合更新（patch 的列已由调用方校验并做过保护字段剔除）
 function buildUpdateByPk(table, pkCol, ids, patch) {
     assertTable(table);
+    assertColumn(table, pkCol);
     const keys = Object.keys(patch);
     if (keys.length === 0) throw new HttpError(400, 'EMPTY_PATCH', '没有可更新的字段');
     for (const k of keys) assertColumn(table, k);
     const params = [];
     const sets = keys.map(k => {
         params.push(normalizeValue(patch[k]));
-        return '"' + k + '" = $' + params.length;
+        return col(k) + ' = ?';
     });
-    params.push(ids);
-    const type = pkCol === 'id' ? 'bigint' : 'text';
-    const sql = 'UPDATE public."' + table + '" SET ' + sets.join(', ') +
-        ' WHERE "' + pkCol + '" = ANY($' + params.length + '::' + type + '[])';
+    const list = Array.isArray(ids) ? ids : [ids];
+    for (const id of list) params.push(id);
+    const marks = list.length ? list.map(() => '?').join(', ') : 'NULL';
+    const sql = 'UPDATE ' + tbl(table) + ' SET ' + sets.join(', ') + ' WHERE ' + col(pkCol) + ' IN (' + marks + ')';
     return { sql, params };
 }
 
 function buildDeleteByPk(table, pkCol, ids) {
     assertTable(table);
-    const type = pkCol === 'id' ? 'bigint' : 'text';
-    const sql = 'DELETE FROM public."' + table + '" WHERE "' + pkCol + '" = ANY($1::' + type + '[])';
-    return { sql, params: [ids] };
+    assertColumn(table, pkCol);
+    const list = Array.isArray(ids) ? ids : [ids];
+    const marks = list.length ? list.map(() => '?').join(', ') : 'NULL';
+    const sql = 'DELETE FROM ' + tbl(table) + ' WHERE ' + col(pkCol) + ' IN (' + marks + ')';
+    return { sql, params: list.slice() };
 }
 
-// JS 值 -> pg 可接受的参数：对象/数组（jsonb 列本库没有时）转 JSON 字符串；undefined -> null
+// JS 值 -> MySQL 可接受的参数：对象/数组转 JSON 字符串；undefined -> null；布尔 -> 1/0
 function normalizeValue(v) {
     if (v === undefined) return null;
+    if (typeof v === 'boolean') return v ? 1 : 0;
     if (v !== null && typeof v === 'object' && !(v instanceof Date)) {
         return JSON.stringify(v);
     }
@@ -196,4 +204,5 @@ module.exports = {
     buildDeleteByPk,
     clampLimit,
     assertColumn,
+    normalizeValue,
 };

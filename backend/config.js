@@ -29,11 +29,25 @@ if (jwtSecret.length < 16) {
     throw new Error('[config] JWT_SECRET 长度不足 16 字符');
 }
 
+// MySQL 8.0：DATABASE_URL=mysql://user:pass@host:port/db
+function parseDbUrl(raw) {
+    const u = new URL(raw);
+    return {
+        host: u.hostname || '127.0.0.1',
+        port: Number(u.port) || 3306,
+        user: decodeURIComponent(u.username),
+        password: decodeURIComponent(u.password),
+        name: (u.pathname || '').replace(/^\//, '') || 'xinnan',
+    };
+}
+const databaseUrl = required('DATABASE_URL');
+
 const config = {
     env: process.env.NODE_ENV || 'development',
     isProd: isProd,
     port: Number(process.env.PORT) || 3000,
-    databaseUrl: required('DATABASE_URL'),
+    databaseUrl: databaseUrl,
+    db: parseDbUrl(databaseUrl),
     pgPoolMax: Number(process.env.PG_POOL_MAX) || 10,
     publicBaseUrl: required('PUBLIC_BASE_URL', '').replace(/\/+$/, ''),
     jwtSecret: jwtSecret,
@@ -53,6 +67,8 @@ const config = {
     storageDir: path.resolve(process.env.STORAGE_DIR || path.join(__dirname, 'storage')),
     maxUploadBytes: (Number(process.env.MAX_UPLOAD_MB) || 8) * 1024 * 1024,
     corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
+    // 部署适配：非空时把 Web 管理后台同域挂载到 /admin（见 README「六、Web 管理后台切换」）
+    adminDir: (process.env.ADMIN_DIR || '').trim(),
     limits: {
         otpPerEmailPerHour: Number(process.env.OTP_PER_EMAIL_PER_HOUR) || 5,
         otpPerIpPerHour: Number(process.env.OTP_PER_IP_PER_HOUR) || 30,

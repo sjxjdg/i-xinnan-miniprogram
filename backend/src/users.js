@@ -1,4 +1,5 @@
 // 用户读写：app_users 表（openid 为主键；邮箱用户 id 形如 email:xxx@yy）
+// MySQL 8.0：ON CONFLICT ... RETURNING -> ON DUPLICATE KEY UPDATE + 二次 SELECT
 const db = require('../db');
 
 function toPublicUser(row) {
@@ -12,39 +13,39 @@ function toPublicUser(row) {
 }
 
 async function findOrCreateWechatUser(openid, sessionKey, unionid) {
-    const { rows } = await db.query(
-        `INSERT INTO public.app_users (openid, unionid, session_key, last_login_at)
-         VALUES ($1, $2, $3, now())
-         ON CONFLICT (openid) DO UPDATE
-           SET session_key = EXCLUDED.session_key,
-               unionid = COALESCE(EXCLUDED.unionid, public.app_users.unionid),
-               last_login_at = now()
-         RETURNING *`,
+    await db.query(
+        `INSERT INTO app_users (openid, unionid, session_key, last_login_at)
+         VALUES (?, ?, ?, NOW())
+         ON DUPLICATE KEY UPDATE
+           session_key = VALUES(session_key),
+           unionid = COALESCE(VALUES(unionid), unionid),
+           last_login_at = NOW()`,
         [String(openid), unionid || null, sessionKey || null]
     );
+    const { rows } = await db.query('SELECT * FROM app_users WHERE openid = ? LIMIT 1', [String(openid)]);
     return toPublicUser(rows[0]);
 }
 
 async function findOrCreateEmailUser(email) {
     const normalized = String(email).trim().toLowerCase();
     const id = 'email:' + normalized;
-    const { rows } = await db.query(
-        `INSERT INTO public.app_users (openid, email, last_login_at)
-         VALUES ($1, $2, now())
-         ON CONFLICT (openid) DO UPDATE SET last_login_at = now()
-         RETURNING *`,
+    await db.query(
+        `INSERT INTO app_users (openid, email, last_login_at)
+         VALUES (?, ?, NOW())
+         ON DUPLICATE KEY UPDATE last_login_at = NOW()`,
         [id, normalized]
     );
+    const { rows } = await db.query('SELECT * FROM app_users WHERE openid = ? LIMIT 1', [id]);
     return toPublicUser(rows[0]);
 }
 
 async function findById(id) {
-    const { rows } = await db.query('SELECT * FROM public.app_users WHERE openid = $1 LIMIT 1', [String(id)]);
+    const { rows } = await db.query('SELECT * FROM app_users WHERE openid = ? LIMIT 1', [String(id)]);
     return toPublicUser(rows[0] || null);
 }
 
 async function isActive(id) {
-    const { rows } = await db.query('SELECT status FROM public.app_users WHERE openid = $1 LIMIT 1', [String(id)]);
+    const { rows } = await db.query('SELECT status FROM app_users WHERE openid = ? LIMIT 1', [String(id)]);
     return !!rows[0] && rows[0].status === '正常';
 }
 

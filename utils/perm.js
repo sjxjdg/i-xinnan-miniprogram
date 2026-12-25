@@ -66,11 +66,13 @@ async function loadPerms(session, force) {
         .limit(50);
     const rows = (!permRes.error && Array.isArray(permRes.data)) ? permRes.data : [];
     const perms = {};
+    // MySQL TINYINT(1) 经 mysql2 返回数字 1/0，PostgreSQL 返回 true/false，此处统一兼容
+    const flag = (v) => v === true || v === 1 || v === '1';
     for (const row of rows) {
         perms[row.module_key] = {
-            read: row.can_read === true,
-            write: row.can_write === true,
-            audit: row.can_audit === true,
+            read: flag(row.can_read),
+            write: flag(row.can_write),
+            audit: flag(row.can_audit),
         };
     }
     const val = {

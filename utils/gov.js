@@ -85,7 +85,8 @@ async function loadDict(dictType) {
         .limit(100);
     if (result.error) return [];
     const rows = Array.isArray(result.data) ? result.data : [];
-    return rows.filter(r => r.active !== false);
+    // MySQL TINYINT(1) 返回 1/0，PostgreSQL 返回 true/false，统一排除「明确未启用」的行
+    return rows.filter(r => r.active !== false && r.active !== 0 && r.active !== '0');
 }
 
 // 身份证号脱敏：前 6 后 4

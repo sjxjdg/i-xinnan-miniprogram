@@ -53,7 +53,7 @@ async function loadStaff(uid) {
     const hit = staffCache.get(key);
     if (hit && hit.exp > Date.now()) return hit.val;
     const adminRes = await db.query(
-        "SELECT role FROM public.admins WHERE user_id = $1 AND status = '已通过' LIMIT 1",
+        "SELECT role FROM admins WHERE user_id = ? AND status = '已通过' LIMIT 1",
         [key]
     );
     const isAdmin = adminRes.rows.length > 0;
@@ -61,14 +61,16 @@ async function loadStaff(uid) {
     const perms = {};
     if (isAdmin) {
         const permRes = await db.query(
-            'SELECT module_key, can_read, can_write, can_audit FROM public.staff_permissions WHERE role_key = $1',
+            'SELECT module_key, can_read, can_write, can_audit FROM staff_permissions WHERE role_key = ?',
             [role]
         );
+        // MySQL TINYINT(1) 返回 0/1，PG 返回 true/false，统一兼容
+        const flag = (v) => v === true || v === 1 || v === '1';
         for (const row of permRes.rows) {
             perms[row.module_key] = {
-                read: row.can_read === true,
-                write: row.can_write === true,
-                audit: row.can_audit === true,
+                read: flag(row.can_read),
+                write: flag(row.can_write),
+                audit: flag(row.can_audit),
             };
         }
     }
